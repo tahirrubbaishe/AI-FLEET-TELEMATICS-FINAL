@@ -330,7 +330,10 @@ def test_no_wan_address_with_the_legacy_mysql_port_is_printed():
 
 def test_cache_version_was_bumped_so_clients_refetch_the_cleaned_script():
     html = (STATIC_DIR / "index.html").read_text(encoding="utf-8", errors="replace")
-    assert "script.js?v=11.14" in html
+    served = tuple(int(part) for part in re.search(r"script\.js\?v=([\d.]+)", html).group(1).split("."))
+    # C11 shipped the credential-cleaned script as 11.14; later phases keep bumping it, and the
+    # only invariant is that nobody is handed the pre-cleanup cache key again.
+    assert served >= (11, 14)
     assert "script.js?v=11.13" not in html
 
 

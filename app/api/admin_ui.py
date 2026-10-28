@@ -86,22 +86,32 @@ async def portal_drivers(
 async def portal_assign(
     payload: PortalAssignAllRequest, db: AsyncSession = Depends(get_db)
 ) -> dict:
-    return await _assign(db, driver_id=payload.driver_id, vehicle_id=payload.vehicle_id)
+    return await _assign(
+        db, driver_id=payload.driver_id, vehicle_id=payload.vehicle_id,
+        device_id=payload.device_id,
+    )
 
 
 @data_router.get("/drivers/vehicles/available")
 async def portal_available_vehicles(
     db: AsyncSession = Depends(get_db),
-    limit: int = Query(default=500, ge=1, le=5000),
+    limit: int = Query(default=5000, ge=1, le=20000),
 ) -> dict:
-    return await registry.list_vehicles(db, limit=limit)
+    """Phase C14: the picker lists Traccar's own fleet, not just what was mirrored locally.
+
+    The default and ceiling follow `/vehicles/live` because the modal filters client-side over the
+    whole array, so a paginated page here would hide most of the fleet behind a search box.
+    """
+    return await registry.list_available_vehicles(db, limit=limit)
 
 
 @data_router.post("/drivers/{driver_id}/assign", status_code=201)
 async def portal_assign_to_driver(
     driver_id: int, payload: PortalAssignRequest, db: AsyncSession = Depends(get_db)
 ) -> dict:
-    return await _assign(db, driver_id=driver_id, vehicle_id=payload.vehicle_id)
+    return await _assign(
+        db, driver_id=driver_id, vehicle_id=payload.vehicle_id, device_id=payload.device_id
+    )
 
 
 @data_router.post("/drivers/{driver_id}/unassign", response_model=PortalUnassignResponse)
@@ -321,16 +331,32 @@ async def portal_create_vehicle(
     return VehicleRegistryResponse(vehicle_id=vehicle_id, registration=registration, created=created)
 
 
-async def _assign(db: AsyncSession, *, driver_id: int, vehicle_id: int) -> dict:
+async def _assign(
+    db: AsyncSession, *, driver_id: int, vehicle_id: int | None, device_id: int | None
+) -> dict:
+    """One assignment path for both keys the schema accepts.
+
+    `device_id` is the Traccar row the picker showed, so it goes through the lazy mirror and the
+    assignment is still stored against `business.vehicle_registry`; `vehicle_id` is already a local
+    row. The schema guarantees exactly one is set, so a caller cannot pick a side of the two id
+    spaces that overlap on this fleet.
+    """
     try:
-        result = await registry.assign_driver_vehicle(
-            db, driver_id=driver_id, vehicle_id=vehicle_id, assigned_by=None
-        )
+        if device_id is not None:
+            result = await registry.assign_driver_vehicle_by_device(
+                db, driver_id=driver_id, device_id=device_id, assigned_by=None
+            )
+        else:
+            result = await registry.assign_driver_vehicle(
+                db, driver_id=driver_id, vehicle_id=vehicle_id, assigned_by=None
+            )
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     log.info(
-        "[ADMIN_UI] assigned assignment_id=%s driver_id=%s vehicle_id=%s ended_previous=%s",
-        result["assignment_id"], driver_id, vehicle_id, result["ended_previous"],
+        "[ADMIN_UI] assigned assignment_id=%s driver_id=%s vehicle_id=%s device_id=%s "
+        "mirrored=%s ended_previous=%s",
+        result["assignment_id"], driver_id, result["vehicle_id"], device_id,
+        result.get("mirrored"), result["ended_previous"],
     )
     return result

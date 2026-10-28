@@ -153,6 +153,9 @@ def test_unassign_response_shape():
 def test_portal_routes_are_gated_and_shaped(portal_settings, monkeypatch):
     monkeypatch.setattr(registry, "list_drivers", AsyncMock(return_value={"items": [], "total": 0}))
     monkeypatch.setattr(registry, "list_vehicles", AsyncMock(return_value={"items": []}))
+    # Phase C14 gave the picker its own Traccar-primary service call.
+    monkeypatch.setattr(registry, "list_available_vehicles",
+                        AsyncMock(return_value={"items": [], "total": 0}))
     monkeypatch.setattr(registry, "assign_driver_vehicle", AsyncMock(return_value={
         "assignment_id": 7, "status": "assigned", "vehicle_id": 2,
         "driver_id": 5, "ended_previous": 1, "total_vehicles": 1,
@@ -203,6 +206,7 @@ def test_portal_routes_are_gated_and_shaped(portal_settings, monkeypatch):
             assert (await client.get(
                 "/api/v1/drivers/vehicles/available", headers=headers
             )).status_code == 200
+            assert registry.list_available_vehicles.await_count == 1
 
             created = await client.post(
                 "/api/v1/vehicles", headers=headers, json={"registration": "CX-9999"}

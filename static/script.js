@@ -13774,6 +13774,12 @@ function openAssignVehicleModal(driverId, driverName) {
             const allVehicles = data.items || [];
             window._assignState.vehicles = allVehicles;
             renderAssignList('vehicle', allVehicles, null);
+            const loadEl = document.getElementById('am-vehicle-loading');
+            if (loadEl) {
+                const mirrored = allVehicles.filter(v => v.vehicle_id).length;
+                loadEl.style.display = 'block';
+                loadEl.innerHTML = `<span style="font-size:0.7rem;color:#64748b;">${allVehicles.length} vehicles · ${mirrored} already in the registry</span>`;
+            }
         })
         .catch(() => { document.getElementById('am-vehicle-loading').textContent = 'Failed to load'; });
 }
@@ -13784,6 +13790,8 @@ function renderAssignList(type, items, preselectId) {
     if (!listEl) return;
     loadEl.style.display = 'none';
     listEl.style.display = 'block';
+    window._assignVisible = window._assignVisible || {};
+    window._assignVisible[type] = items;
 
     if (!items.length) {
         const label = type === 'driver' ? 'No drivers found' : 'No vehicles found';
@@ -13791,7 +13799,7 @@ function renderAssignList(type, items, preselectId) {
         return;
     }
 
-    listEl.innerHTML = items.slice(0, 100).map(item => {
+    listEl.innerHTML = items.slice(0, 100).map((item, index) => {
         if (type === 'driver') {
             const colors = ['#6366f1','#8b5cf6','#ec4899','#f43f5e','#f97316','#14b8a6','#0ea5e9'];
             const bg = colors[item.id % colors.length];
@@ -13811,11 +13819,15 @@ function renderAssignList(type, items, preselectId) {
                 ${badge}
             </div>`;
         } else {
-            const selected = window._assignState.selectedVehicle === item.id ? ' selected' : '';
+            // The row is keyed by index, not by id: a Traccar device has no registry id until it is
+            // assigned, and device ids and registry ids overlap, so neither number identifies a row.
+            const key = item.vehicle_id != null ? 'v' + item.vehicle_id : 'd' + item.device_id;
+            const selected = window._assignState.selectedVehicle
+                && assignVehicleKey(window._assignState.selectedVehicle) === key ? ' selected' : '';
             const statusColor = item.status === 'online' ? '#16a34a' : '#94a3b8';
             const assignedDriver = item.assigned_driver_name || item.assigned_driver || null;
             const driverInfo = assignedDriver ? `<div class="item-sub" style="color:#d97706;">&#128100; ${escHtml(assignedDriver)}</div>` : '';
-            return `<div class="dropdown-item${selected}" onclick="selectAssignItem('vehicle', ${item.id}, '${escHtml(item.name).replace(/'/g,"\\'")}')" data-id="${item.id}" data-name="${escHtml(item.name).replace(/'/g,"&apos;")}">
+            return `<div class="dropdown-item${selected}" onclick="selectAssignVehicle(${index})" data-key="${key}">
                 <div class="item-avatar" style="background:#dbeafe; color:#2563eb;">&#128663;</div>
                 <div class="item-info"><div class="item-name">${escHtml(item.name)}</div><div class="item-sub">${escHtml(item.plate_number || item.uniqueid)}</div>${driverInfo}</div>
                 <span class="item-badge" style="background:${statusColor}15; color:${statusColor};">${item.status || 'offline'}</span>
@@ -13825,7 +13837,36 @@ function renderAssignList(type, items, preselectId) {
 
     if (preselectId) {
         const match = items.find(i => i.id == preselectId);
-        if (match) selectAssignItem(type, match.id, match.name);
+        if (!match) return;
+        if (type === 'vehicle') selectAssignVehicle(items.indexOf(match));
+        else selectAssignItem(type, match.id, match.name);
+    }
+}
+
+// A device row has no registry id until it is assigned, and Traccar device ids and registry ids
+// overlap, so neither number alone identifies a row. This key does.
+function assignVehicleKey(item) {
+    return item.vehicle_id != null ? 'v' + item.vehicle_id : 'd' + item.device_id;
+}
+
+function selectAssignVehicle(index) {
+    const item = (window._assignVisible && window._assignVisible.vehicle || [])[index];
+    if (!item) return;
+    window._assignState.selectedVehicle = item;
+    const listEl = document.getElementById('am-vehicle-list');
+    if (listEl) {
+        const key = assignVehicleKey(item);
+        listEl.querySelectorAll('.dropdown-item').forEach(el => {
+            el.classList.toggle('selected', el.dataset.key === key);
+        });
+    }
+    const preview = document.getElementById('am-preview');
+    const previewVehicle = document.getElementById('am-preview-vehicle');
+    const submit = document.getElementById('am-submit');
+    if (previewVehicle) previewVehicle.textContent = item.name || assignVehicleKey(item);
+    if (window._assignState.selectedDriver && window._assignState.selectedVehicle) {
+        if (preview) preview.style.display = 'flex';
+        if (submit) { submit.disabled = false; submit.style.opacity = '1'; }
     }
 }
 
@@ -13876,15 +13917,20 @@ function selectAssignItem(type, id, name) {
 }
 
 function submitAssignVehicle() {
-    const { selectedDriver: driverId, selectedVehicle: vehicleId } = window._assignState;
-    if (!driverId || !vehicleId) { showNotification('Select both driver and vehicle', 'error'); return; }
+    const { selectedDriver: driverId, selectedVehicle: vehicle } = window._assignState;
+    if (!driverId || !vehicle) { showNotification('Select both driver and vehicle', 'error'); return; }
     const submit = document.getElementById('am-submit');
     submit.disabled = true; submit.textContent = 'Assigning...';
+
+    // A device row is sent as device_id and mirrored into the registry server-side; a row that is
+    // already registry-only keeps its local vehicle_id. Sending either id as `vehicle_id` would
+    // point at whichever sequence happens to hold that number.
+    const target = vehicle.device_id != null ? { device_id: vehicle.device_id } : { vehicle_id: vehicle.vehicle_id };
 
     fetch(`/api/v1/drivers/${driverId}/assign`, {
         method: 'POST',
         headers: { ...authHeaders(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ vehicle_id: vehicleId })
+        body: JSON.stringify(target)
     })
         .then(async r => {
             const data = await r.json().catch(() => ({}));

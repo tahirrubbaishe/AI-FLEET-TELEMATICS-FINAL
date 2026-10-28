@@ -3,12 +3,18 @@ the admin portal routes.
 
 `LookupError` carries the message the routers turn into a 404, so this module stays free of
 HTTP concerns and can be unit-tested against a session without a test client.
+
+Phase C14 added the Traccar bridge: the portal lists Traccar's own device rows, and an assignment
+sent as a `device_id` resolves through `business.vehicle_registry.traccar_device_id`, mirroring a
+missing row first. Assignments stay registry-keyed either way, which is what keeps
+`/api/v1/driver/profile` and the drivers table reading the same table.
 """
 
 from datetime import datetime, timezone
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.business import Driver
@@ -25,6 +31,7 @@ def vehicle_json(vehicle: VehicleRegistry) -> dict:
     registration = vehicle.registration
     return {
         "id": vehicle.id,
+        "traccar_device_id": vehicle.traccar_device_id,
         "name": registration,
         "plate_number": registration,
         "registration": registration,
@@ -86,6 +93,188 @@ async def get_vehicle_by_registration(
 
 async def get_vehicle_by_id(db: AsyncSession, vehicle_id: int) -> VehicleRegistry | None:
     return await db.get(VehicleRegistry, vehicle_id)
+
+
+async def get_vehicle_by_device(db: AsyncSession, device_id: int) -> VehicleRegistry | None:
+    """The registry row that carries this Traccar device id, if one has been mirrored yet."""
+    return (await db.execute(
+        select(VehicleRegistry).where(VehicleRegistry.traccar_device_id == device_id)
+    )).scalar_one_or_none()
+
+
+# ------------------------------------------------------------- Phase C14: Traccar-primary list
+
+# The modal's key set is Traccar's own device rows, decorated with whatever the registry already
+# mirrors. `disabled = false` and the freshness ordering match `live_vehicles.LIVE_QUERY` so the
+# picker shows the fleet the map shows. Registry rows that have no device (a hand-added vehicle)
+# are still listed, because dropping them would make rows the portal created unassignable.
+AVAILABLE_QUERY = text("""
+    SELECT d.id AS device_id,
+           d.name,
+           d.uniqueid,
+           d.status,
+           r.id AS vehicle_id,
+           r.status AS registry_status
+    FROM public.tc_devices d
+    LEFT JOIN business.vehicle_registry r ON r.traccar_device_id = d.id
+    WHERE d.disabled = false
+    ORDER BY d.lastupdate DESC NULLS LAST, d.id
+    LIMIT :limit
+""")
+
+REGISTRY_ONLY_QUERY = text("""
+    SELECT id, registration, status
+    FROM business.vehicle_registry
+    WHERE traccar_device_id IS NULL
+    ORDER BY registration
+""")
+
+UNMIRRORED_DEVICE_QUERY = text("""
+    SELECT d.name, d.uniqueid
+    FROM public.tc_devices d
+    WHERE d.id = :device_id
+""")
+
+
+def _device_item(row, assigned_name: str | None) -> dict:
+    """One device row in the shape `static/script.js` renders.
+
+    `device_id` is the identifier the assign path takes for these rows; `id` stays the *local*
+    registry id and is null when the device has never been assigned from here, because registry
+    ids and Traccar device ids are two sequences that genuinely overlap on this fleet.
+    """
+    name = row.name or f"Device {row.device_id}"
+    return {
+        "device_id": row.device_id,
+        "vehicle_id": row.vehicle_id,
+        "id": row.vehicle_id,
+        "name": name,
+        "plate_number": name,
+        "uniqueid": row.uniqueid,
+        # `status` is what the badge shows. Traccar's char column pads it, and the UI compares to
+        # 'online', so it is trimmed here the same way the live feed does.
+        "status": (row.status or "").strip() or "unknown",
+        "registry_status": row.registry_status,
+        "is_traccar_device": True,
+        "is_mirrored": row.vehicle_id is not None,
+        "assigned_driver_name": assigned_name,
+    }
+
+
+def _registry_only_item(row, assigned_name: str | None) -> dict:
+    return {
+        "device_id": None,
+        "vehicle_id": row.id,
+        "id": row.id,
+        "name": row.registration,
+        "plate_number": row.registration,
+        "uniqueid": None,
+        "status": row.status,
+        "registry_status": row.status,
+        "is_traccar_device": False,
+        "is_mirrored": True,
+        "assigned_driver_name": assigned_name,
+    }
+
+
+async def list_available_vehicles(db: AsyncSession, *, limit: int) -> dict:
+    """Every assignable vehicle: Traccar's enabled devices, plus registry rows with no device."""
+    rows = (await db.execute(AVAILABLE_QUERY, {"limit": limit})).all()
+
+    # Only mirrored devices have a local row an assignment could point at, so the driver names are
+    # looked up for those ids and nothing else.
+    mirrored_ids = [row.vehicle_id for row in rows if row.vehicle_id is not None]
+    orphans = (await db.execute(REGISTRY_ONLY_QUERY)).all()
+    names = await assigned_driver_names(db, [*mirrored_ids, *[row.id for row in orphans]])
+
+    items = [_device_item(row, names.get(row.vehicle_id)) for row in rows]
+    items.extend(_registry_only_item(row, names.get(row.id)) for row in orphans)
+
+    return {
+        "items": items,
+        "total": len(items),
+        "returned": len(items),
+        "traccar_devices": sum(1 for item in items if item["is_traccar_device"]),
+        "registry_only": sum(1 for item in items if not item["is_traccar_device"]),
+    }
+
+
+async def mirror_traccar_device(
+    db: AsyncSession, *, device_id: int
+) -> tuple[int, str, bool]:
+    """Return `(vehicle_id, registration, created)` for one Traccar device.
+
+    Lookup by `traccar_device_id` first, so a device is never mirrored twice; when absent the
+    device's own name becomes the registration and the local `id` is generated by the identity
+    sequence. ON CONFLICT DO NOTHING on that unique column makes a concurrent double-assign safe:
+    the loser re-reads the winner's row instead of inserting a second one.
+
+    A registration collision is deliberately *not* resolved by updating the existing row. 30
+    devices share a name across 10 groups, and a NULL-device row may be one the portal added by
+    hand, so the mirror takes `"<name> #<device_id>"` when the bare name is already gone.
+    """
+    existing = await get_vehicle_by_device(db, device_id)
+    if existing is not None:
+        return existing.id, existing.registration, False
+
+    device = (await db.execute(UNMIRRORED_DEVICE_QUERY, {"device_id": device_id})).first()
+    if device is None:
+        raise LookupError("Traccar device not found")
+
+    name = device.name or f"Device {device_id}"
+    candidate = name[:50]
+    if await _registration_taken(db, candidate):
+        candidate = f"{name[:42]} #{device_id}"
+        if await _registration_taken(db, candidate):
+            raise LookupError("Vehicle name already registered for another device")
+
+    statement = (
+        pg_insert(VehicleRegistry)
+        .values(registration=candidate, traccar_device_id=device_id, status="active")
+        .on_conflict_do_nothing(index_elements=["traccar_device_id"])
+        .returning(VehicleRegistry.id)
+    )
+    # The conflict target is only the device column, so a concurrent mirror of a *different*
+    # device that happens to want the same name still raises; UNIQUE(registration) is real and two
+    # of these devices share it in 10 groups on live data.
+    try:
+        inserted_id = (await db.execute(statement)).scalar_one_or_none()
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise LookupError("Vehicle name already registered for another device") from None
+
+    if inserted_id is None:
+        winner = await get_vehicle_by_device(db, device_id)
+        if winner is None:
+            raise LookupError("Vehicle mirror disappeared unexpectedly")
+        return winner.id, winner.registration, False
+
+    return inserted_id, candidate, True
+
+
+async def _registration_taken(db: AsyncSession, registration: str) -> bool:
+    return (await db.execute(
+        select(VehicleRegistry.id).where(VehicleRegistry.registration == registration).limit(1)
+    )).scalar_one_or_none() is not None
+
+
+async def assign_driver_vehicle_by_device(
+    db: AsyncSession, *, driver_id: int, device_id: int, assigned_by: int | None
+) -> dict:
+    """Lazy mirror, then assign the local row, so the registry stays the assignment's source."""
+    # Checked before the mirror so an unknown driver cannot leave registry rows behind.
+    if await get_driver(db, driver_id) is None:
+        raise LookupError("Driver not found")
+
+    vehicle_id, registration, created = await mirror_traccar_device(db, device_id=device_id)
+    result = await assign_driver_vehicle(
+        db, driver_id=driver_id, vehicle_id=vehicle_id, assigned_by=assigned_by
+    )
+    result["device_id"] = device_id
+    result["registration"] = registration
+    result["mirrored"] = created
+    return result
 
 
 async def get_driver(db: AsyncSession, driver_id: int) -> Driver | None:
