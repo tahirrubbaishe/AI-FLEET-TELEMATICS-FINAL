@@ -1,0 +1,1011 @@
+/* ============================================================
+   PHASE 2: PROFESSIONAL UI/UX POLISH
+   Enterprise Fleet Management Platform
+   ============================================================ */
+
+/* ── 1. DASHBOARD CONTAINER ─────────────────────────────────── */
+.fleet-v2-container {
+    padding: 20px 28px 28px !important;
+}
+
+/* Allow dashboard view to scroll */
+.sub-view.active-view {
+    overflow-y: auto !important;
+}
+
+/* ── 2. KPI CARDS — CONSISTENT HEIGHT & LAYOUT ─────────────── */
+.dash-v2-kpi-row {
+    gap: 16px !important;
+    padding: 0 0 20px !important;
+}
+
+.dash-v2-kpi-card {
+    min-height: 140px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    position: relative;
+    overflow: hidden;
+}
+
+.dash-v2-kpi-card .kpi-main-interactive {
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 16px !important;
+    flex: 1;
+    position: relative;
+    z-index: 1;
+}
+
+.kpi-content-box {
+    flex: 1 !important;
+    min-width: 0 !important;
+}
+
+.kpi-label-top {
+    display: block !important;
+    font-size: 0.8rem !important;
+    font-weight: 500 !important;
+    color: var(--ds-text-muted, #94a3b8) !important;
+    margin-bottom: 4px !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+}
+
+.kpi-visual-box,
+.kpi-spark-container {
+    display: none !important;
+}
+
+.dash-v2-kpi-card .main-val {
+    font-family: var(--ds-font-display, 'Plus Jakarta Sans', sans-serif) !important;
+    font-size: 2.2rem !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.03em !important;
+    line-height: 1.1 !important;
+    color: var(--ds-text, #0f172a) !important;
+}
+
+body.dark-mode .dash-v2-kpi-card .main-val,
+body[data-theme="dark"] .dash-v2-kpi-card .main-val {
+    color: var(--ds-text, #f1f5f9) !important;
+}
+
+/* KPI expansion drawer — clean */
+.kpi-expansion-drawer {
+    max-height: 0 !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+    border-top: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    transition: max-height 0.3s ease, opacity 0.2s ease, padding 0.3s ease !important;
+}
+
+.dash-v2-kpi-card.expanded .kpi-expansion-drawer,
+.dash-v2-kpi-card[style*="max-height"]:not([style*="max-height: 0"]) {
+    max-height: 200px !important;
+    opacity: 1 !important;
+    padding: 12px 0 0 !important;
+    border-top: 1px solid var(--ds-border-light, #f1f5f9) !important;
+}
+
+body.dark-mode .dash-v2-kpi-card.expanded .kpi-expansion-drawer,
+body[data-theme="dark"] .dash-v2-kpi-card.expanded .kpi-expansion-drawer {
+    border-top-color: var(--ds-border, #1e293b) !important;
+}
+
+.kpi-expansion-grid {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+}
+
+.expansion-stat-row {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    padding: 6px 0 !important;
+}
+
+.exp-label {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    font-size: 0.8rem !important;
+    color: var(--ds-text-secondary, #475569) !important;
+    font-weight: 500 !important;
+}
+
+body.dark-mode .exp-label,
+body[data-theme="dark"] .exp-label {
+    color: var(--ds-text-secondary, #94a3b8) !important;
+}
+
+.exp-val {
+    font-size: 0.9rem !important;
+    font-weight: 700 !important;
+    color: var(--ds-text, #0f172a) !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+}
+
+body.dark-mode .exp-val,
+body[data-theme="dark"] .exp-val {
+    color: var(--ds-text, #f1f5f9) !important;
+}
+
+.exp-trend {
+    font-size: 0.7rem !important;
+    font-weight: 600 !important;
+    padding: 2px 6px !important;
+    border-radius: 10px !important;
+}
+
+.c-green { background: var(--ds-success-light) !important; color: var(--ds-success) !important; }
+.c-blue { background: var(--ds-primary-light) !important; color: var(--ds-primary) !important; }
+.c-red { background: var(--ds-danger-light) !important; color: var(--ds-danger) !important; }
+.c-yellow { background: var(--ds-warning-light) !important; color: var(--ds-warning) !important; }
+
+.status-dot-v2 {
+    width: 8px !important;
+    height: 8px !important;
+    border-radius: 50% !important;
+    display: inline-block !important;
+}
+
+/* ── 3. FLEET OVERVIEW SECTION ──────────────────────────────── */
+.dash-v2-overview-section {
+    gap: 16px !important;
+    padding: 0 0 20px !important;
+}
+
+.dash-v2-donut-card,
+.dash-v2-insights-card {
+    padding: 20px !important;
+}
+
+.dash-v2-card-header {
+    padding: 0 0 16px !important;
+    border-bottom: 1px solid var(--ds-border-light, #f1f5f9) !important;
+}
+
+.dash-v2-card-header h2 {
+    font-size: 0.95rem !important;
+}
+
+/* Donut chart layout */
+.donut-visual-container {
+    display: flex !important;
+    align-items: center !important;
+    gap: 24px !important;
+    padding-top: 16px !important;
+}
+
+.donut-chart-wrap {
+    position: relative !important;
+    width: 160px !important;
+    height: 160px !important;
+    flex-shrink: 0 !important;
+}
+
+.donut-center-total {
+    position: absolute !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    text-align: center !important;
+}
+
+.total-val {
+    display: block !important;
+    font-size: 1.5rem !important;
+    font-weight: 800 !important;
+    color: var(--ds-text, #0f172a) !important;
+    line-height: 1.1 !important;
+}
+
+body.dark-mode .total-val,
+body[data-theme="dark"] .total-val {
+    color: var(--ds-text, #f1f5f9) !important;
+}
+
+.total-lbl {
+    display: block !important;
+    font-size: 0.7rem !important;
+    color: var(--ds-text-muted) !important;
+    margin-top: 2px !important;
+}
+
+.legend-grid-v2 {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 12px !important;
+    flex: 1 !important;
+}
+
+.legend-item-v2 {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    padding: 8px 12px !important;
+    border-radius: var(--ds-radius, 8px) !important;
+    background: var(--ds-bg-hover, #f1f5f9) !important;
+    cursor: pointer !important;
+    transition: background var(--ds-transition, 150ms ease) !important;
+}
+
+body.dark-mode .legend-item-v2,
+body[data-theme="dark"] .legend-item-v2 {
+    background: var(--ds-bg-hover, #334155) !important;
+}
+
+.legend-item-v2:hover {
+    background: var(--ds-bg-active, #e2e8f0) !important;
+}
+
+body.dark-mode .legend-item-v2:hover,
+body[data-theme="dark"] .legend-item-v2:hover {
+    background: var(--ds-bg-active, #475569) !important;
+}
+
+.legend-lbl-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    font-size: 0.8rem !important;
+    color: var(--ds-text-secondary, #475569) !important;
+    font-weight: 500 !important;
+}
+
+body.dark-mode .legend-lbl-row,
+body[data-theme="dark"] .legend-lbl-row {
+    color: var(--ds-text-secondary, #94a3b8) !important;
+}
+
+.legend-dot-v2 {
+    width: 10px !important;
+    height: 10px !important;
+    border-radius: 50% !important;
+}
+
+.legend-val-v2 {
+    font-size: 1.1rem !important;
+    font-weight: 700 !important;
+    color: var(--ds-text, #0f172a) !important;
+}
+
+body.dark-mode .legend-val-v2,
+body[data-theme="dark"] .legend-val-v2 {
+    color: var(--ds-text, #f1f5f9) !important;
+}
+
+/* Insights list */
+.insights-list {
+    gap: 20px !important;
+}
+
+.insight-header {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+}
+
+.insight-label {
+    font-size: 0.8rem !important;
+    font-weight: 500 !important;
+    color: var(--ds-text-secondary, #475569) !important;
+}
+
+body.dark-mode .insight-label,
+body[data-theme="dark"] .insight-label {
+    color: var(--ds-text-secondary, #94a3b8) !important;
+}
+
+.insight-value {
+    font-size: 0.85rem !important;
+    font-weight: 700 !important;
+}
+
+/* ── 4. WIDGETS ROW ─────────────────────────────────────────── */
+.dash-v2-widgets-row {
+    gap: 16px !important;
+    padding: 0 0 20px !important;
+}
+
+.health-score-widget,
+.activity-timeline-widget {
+    padding: 20px !important;
+}
+
+/* Health gauge */
+.health-gauge-ring {
+    display: flex !important;
+    justify-content: center !important;
+    margin: 16px 0 !important;
+}
+
+.health-gauge-ring svg {
+    width: 120px !important;
+    height: 120px !important;
+}
+
+.health-score-center {
+    text-align: center !important;
+}
+
+.score-num {
+    font-size: 2rem !important;
+    font-weight: 800 !important;
+    line-height: 1.1 !important;
+}
+
+.health-score-meta {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 6px !important;
+    margin-top: 12px !important;
+}
+
+.health-meta-text {
+    font-size: 0.75rem !important;
+    color: var(--ds-text-muted) !important;
+}
+
+/* Timeline */
+.widget-title-row {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    margin-bottom: 12px !important;
+}
+
+.widget-title {
+    font-size: 0.9rem !important;
+    margin-bottom: 0 !important;
+}
+
+.timeline-feed-refined {
+    max-height: 300px !important;
+    overflow-y: auto !important;
+}
+
+.timeline-item-refined {
+    display: flex !important;
+    gap: 12px !important;
+    padding: 10px 0 !important;
+    border-bottom: 1px solid var(--ds-border-light, #f1f5f9) !important;
+    align-items: flex-start !important;
+}
+
+body.dark-mode .timeline-item-refined,
+body[data-theme="dark"] .timeline-item-refined {
+    border-bottom-color: var(--ds-border, #1e293b) !important;
+}
+
+.timeline-icon-v2 {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: var(--ds-radius, 8px) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+}
+
+.timeline-icon-v2 i,
+.timeline-icon-v2 svg {
+    width: 16px !important;
+    height: 16px !important;
+}
+
+.timeline-info-v2 h5 {
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    margin-bottom: 2px !important;
+}
+
+.timeline-info-v2 p {
+    font-size: 0.75rem !important;
+    color: var(--ds-text-muted) !important;
+}
+
+/* ── 5. TELEMETRY TABLE ─────────────────────────────────────── */
+.dash-v2-matrix-section {
+    margin: 0 0 0 !important;
+}
+
+.matrix-header-refined {
+    padding: 16px 20px !important;
+}
+
+.matrix-title-wrap h3 {
+    font-size: 1rem !important;
+    font-weight: 700 !important;
+}
+
+.matrix-title-wrap p {
+    font-size: 0.8rem !important;
+    color: var(--ds-text-muted) !important;
+    margin: 2px 0 0 !important;
+}
+
+.matrix-icon-box {
+    width: 36px !important;
+    height: 36px !important;
+}
+
+.stats-badge.primary {
+    font-size: 0.75rem !important;
+    padding: 4px 12px !important;
+}
+
+.matrix-actions-row {
+    padding: 12px 20px !important;
+}
+
+.matrix-filter-pill {
+    padding: 5px 14px !important;
+    font-size: 0.78rem !important;
+}
+
+.matrix-search-wrap {
+    padding: 6px 12px !important;
+}
+
+.matrix-search-wrap input {
+    width: 180px !important;
+    font-size: 0.8rem !important;
+}
+
+/* Table rows */
+.dash-v2-table tbody tr {
+    transition: background var(--ds-transition, 150ms ease) !important;
+}
+
+.dash-v2-table tbody tr:hover {
+    background: var(--ds-bg-hover, #f8fafc) !important;
+}
+
+body.dark-mode .dash-v2-table tbody tr:hover,
+body[data-theme="dark"] .dash-v2-table tbody tr:hover {
+    background: var(--ds-bg-hover, #1e293b) !important;
+}
+
+.dash-v2-table td {
+    font-size: 0.8rem !important;
+    vertical-align: middle !important;
+}
+
+.dash-v2-table th {
+    font-size: 0.7rem !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.06em !important;
+}
+
+/* ── 6. HEADER POLISH ───────────────────────────────────────── */
+.top-header {
+    min-height: 56px !important;
+    padding: 10px 28px !important;
+}
+
+.greeting-text h1,
+.greeting-title {
+    font-size: 1rem !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+}
+
+.greeting-sub {
+    font-size: 0.78rem !important;
+    margin-top: 1px !important;
+}
+
+.header-actions {
+    gap: 8px !important;
+}
+
+/* ── 7. SIDEBAR POLISH ──────────────────────────────────────── */
+.sidebar .nav-menu {
+    padding: 4px 0 !important;
+}
+
+.sidebar .nav-item {
+    padding: 9px 16px !important;
+    margin: 1px 10px !important;
+    font-size: 0.82rem !important;
+    gap: 12px !important;
+    border-radius: var(--ds-radius, 8px) !important;
+}
+
+.sidebar .nav-item i,
+.sidebar .nav-item svg {
+    width: 17px !important;
+    height: 17px !important;
+    min-width: 17px !important;
+}
+
+.sidebar .nav-item.active {
+    font-weight: 600 !important;
+}
+
+/* Sidebar footer compact */
+.sidebar-footer {
+    padding: 8px 12px !important;
+}
+
+.sidebar-footer .user-profile {
+    padding: 8px !important;
+}
+
+.sidebar-footer .profile-initials {
+    width: 32px !important;
+    height: 32px !important;
+    font-size: 0.75rem !important;
+}
+
+.sidebar-footer .user-name {
+    font-size: 0.8rem !important;
+}
+
+.sidebar-footer .logout-link {
+    font-size: 0.75rem !important;
+    padding: 4px 0 !important;
+}
+
+/* ── 8. LOGIN SCREEN POLISH ─────────────────────────────────── */
+
+/* Main wrapper scroll */
+.main-wrapper {
+    overflow-y: auto !important;
+}
+.login-screen {
+    background: var(--ds-bg, #f8fafc) !important;
+}
+
+.glass-login-card {
+    background: var(--ds-bg-card, #ffffff) !important;
+    border: 1px solid var(--ds-border, #e2e8f0) !important;
+    box-shadow: var(--ds-shadow-lg) !important;
+}
+
+body.dark-mode .glass-login-card,
+body[data-theme="dark"] .glass-login-card {
+    background: var(--ds-bg-card, #1e293b) !important;
+    border-color: var(--ds-border, #1e293b) !important;
+}
+
+.login-title {
+    color: var(--ds-text, #0f172a) !important;
+}
+
+body.dark-mode .login-title,
+body[data-theme="dark"] .login-title {
+    color: var(--ds-text, #f1f5f9) !important;
+}
+
+.login-subtitle {
+    color: var(--ds-text-muted, #94a3b8) !important;
+}
+
+.input-field {
+    background: var(--ds-bg-input, #f8fafc) !important;
+    border: 1px solid var(--ds-border, #e2e8f0) !important;
+    color: var(--ds-text, #0f172a) !important;
+    border-radius: var(--ds-radius, 8px) !important;
+    transition: border-color var(--ds-transition, 150ms ease) !important;
+}
+
+body.dark-mode .input-field,
+body[data-theme="dark"] .input-field {
+    background: var(--ds-bg-input, #1e293b) !important;
+    border-color: var(--ds-border, #334155) !important;
+    color: var(--ds-text, #f1f5f9) !important;
+}
+
+.input-field:focus {
+    border-color: var(--ds-primary, #2563eb) !important;
+    box-shadow: 0 0 0 3px var(--ds-primary-light, rgba(37,99,235,0.08)) !important;
+    outline: none !important;
+}
+
+.input-wrapper label {
+    color: var(--ds-text-secondary, #475569) !important;
+    font-size: 0.82rem !important;
+    font-weight: 600 !important;
+}
+
+body.dark-mode .input-wrapper label,
+body[data-theme="dark"] .input-wrapper label {
+    color: var(--ds-text-secondary, #94a3b8) !important;
+}
+
+/* ── 9. NOTIFICATION SIDEBAR ────────────────────────────────── */
+.notif-sidebar {
+    background: var(--ds-bg-card, #ffffff) !important;
+    border-left: 1px solid var(--ds-border, #e2e8f0) !important;
+}
+
+body.dark-mode .notif-sidebar,
+body[data-theme="dark"] .notif-sidebar {
+    background: var(--ds-bg-card, #1e293b) !important;
+    border-left-color: var(--ds-border, #1e293b) !important;
+}
+
+.notif-sidebar-header {
+    border-bottom: 1px solid var(--ds-border-light, #f1f5f9) !important;
+}
+
+body.dark-mode .notif-sidebar-header,
+body[data-theme="dark"] .notif-sidebar-header {
+    border-bottom-color: var(--ds-border, #1e293b) !important;
+}
+
+.notif-item {
+    border-bottom: 1px solid var(--ds-border-light, #f1f5f9) !important;
+    transition: background var(--ds-transition, 150ms ease) !important;
+}
+
+body.dark-mode .notif-item,
+body[data-theme="dark"] .notif-item {
+    border-bottom-color: var(--ds-border, #1e293b) !important;
+}
+
+.notif-item:hover {
+    background: var(--ds-bg-hover, #f8fafc) !important;
+}
+
+body.dark-mode .notif-item:hover,
+body[data-theme="dark"] .notif-item:hover {
+    background: var(--ds-bg-hover, #1e293b) !important;
+}
+
+/* ── 10. MODAL POLISH ───────────────────────────────────────── */
+.glass-modal,
+.glass-modal-card {
+    background: var(--ds-bg-card, #ffffff) !important;
+    border: 1px solid var(--ds-border, #e2e8f0) !important;
+    border-radius: var(--ds-radius-lg, 12px) !important;
+}
+
+body.dark-mode .glass-modal,
+body.dark-mode .glass-modal-card,
+body[data-theme="dark"] .glass-modal,
+body[data-theme="dark"] .glass-modal-card {
+    background: var(--ds-bg-card, #1e293b) !important;
+    border-color: var(--ds-border, #1e293b) !important;
+}
+
+/* ── 11. MAP OVERRIDES ──────────────────────────────────────── */
+.map-sidebar {
+    background: var(--ds-bg-card, #0f172a) !important;
+    border-right: 1px solid var(--ds-border, #1e293b) !important;
+}
+
+body.light-theme .map-sidebar {
+    background: var(--ds-bg-card, #ffffff) !important;
+    border-right-color: var(--ds-border, #e2e8f0) !important;
+}
+
+.sidebar-header {
+    background: var(--ds-bg-hover, #1e293b) !important;
+    border-bottom: 1px solid var(--ds-border, #334155) !important;
+}
+
+body.light-theme .sidebar-header {
+    background: var(--ds-bg-hover, #f8fafc) !important;
+    border-bottom-color: var(--ds-border, #e2e8f0) !important;
+}
+
+.sidebar-header h2 {
+    color: var(--ds-text, #f1f5f9) !important;
+    font-size: 1rem !important;
+}
+
+body.light-theme .sidebar-header h2 {
+    color: var(--ds-text, #0f172a) !important;
+}
+
+/* Vehicle items in map sidebar */
+.map-vehicle-item {
+    background: var(--ds-bg-card, rgba(255,255,255,0.02)) !important;
+    border: 1px solid var(--ds-border, rgba(255,255,255,0.06)) !important;
+    border-radius: var(--ds-radius, 8px) !important;
+    margin: 4px 8px !important;
+    padding: 10px 12px !important;
+    transition: background var(--ds-transition, 150ms ease) !important;
+}
+
+body.light-theme .map-vehicle-item {
+    background: var(--ds-bg-card, #ffffff) !important;
+    border-color: var(--ds-border, #e2e8f0) !important;
+}
+
+.map-vehicle-item:hover {
+    background: var(--ds-bg-hover, rgba(255,255,255,0.04)) !important;
+}
+
+body.light-theme .map-vehicle-item:hover {
+    background: var(--ds-bg-hover, #f1f5f9) !important;
+}
+
+.vehicle-item-name {
+    color: var(--ds-text, #f1f5f9) !important;
+    font-size: 0.82rem !important;
+    font-weight: 600 !important;
+}
+
+body.light-theme .vehicle-item-name {
+    color: var(--ds-text, #0f172a) !important;
+}
+
+/* ── 12. ALERT PAGE OVERRIDES ───────────────────────────────── */
+.alr-header {
+    background: var(--ds-bg-hover, rgba(255,255,255,0.03)) !important;
+    border-radius: var(--ds-radius-lg, 16px) !important;
+    padding: 14px 24px !important;
+}
+
+body.light-theme .alr-header {
+    background: var(--ds-bg-hover, #f8fafc) !important;
+}
+
+.alr-row {
+    background: var(--ds-bg-card, rgba(255,255,255,0.01)) !important;
+    border: 1px solid var(--ds-border, transparent) !important;
+    border-radius: var(--ds-radius, 8px) !important;
+    margin-bottom: 6px !important;
+    padding: 14px 24px !important;
+    transition: all var(--ds-transition, 150ms ease) !important;
+}
+
+body.light-theme .alr-row {
+    background: var(--ds-bg-card, #ffffff) !important;
+    border-color: var(--ds-border, #e2e8f0) !important;
+}
+
+.alr-row:hover {
+    background: var(--ds-bg-hover, rgba(255,255,255,0.04)) !important;
+    border-color: var(--ds-primary-light, rgba(59,130,246,0.2)) !important;
+}
+
+body.light-theme .alr-row:hover {
+    background: var(--ds-bg-hover, #f8fafc) !important;
+}
+
+.alr-vehicle-label {
+    color: var(--ds-text, #f1f5f9) !important;
+    font-weight: 600 !important;
+}
+
+body.light-theme .alr-vehicle-label {
+    color: var(--ds-text, #0f172a) !important;
+}
+
+.alr-vehicle-sub {
+    color: var(--ds-text-muted, #64748b) !important;
+}
+
+/* ── 13. FLEET MATRIX CARDS (Settings, User Guide) ──────────── */
+.fleet-matrix-card {
+    background: var(--ds-bg-card, #ffffff) !important;
+    border: 1px solid var(--ds-border, #e2e8f0) !important;
+    border-radius: var(--ds-radius-lg, 12px) !important;
+}
+
+.fleet-matrix-card.premium {
+    box-shadow: var(--ds-shadow-xs, 0 1px 2px rgba(0,0,0,0.05)) !important;
+}
+
+body.dark-mode .fleet-matrix-card,
+body[data-theme="dark"] .fleet-matrix-card {
+    background: var(--ds-bg-card, #1e293b) !important;
+    border-color: var(--ds-border, #1e293b) !important;
+}
+
+/* ── 14. VEHICLE INTEL PAGE ─────────────────────────────────── */
+.vin-lookup-container {
+    background: var(--ds-bg-card, #ffffff) !important;
+    border: 1px solid var(--ds-border, #e2e8f0) !important;
+    border-radius: var(--ds-radius, 8px) !important;
+    padding: 8px 12px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+body.dark-mode .vin-lookup-container,
+body[data-theme="dark"] .vin-lookup-container {
+    background: var(--ds-bg-card, #1e293b) !important;
+    border-color: var(--ds-border, #334155) !important;
+}
+
+.vin-lookup-container input {
+    background: transparent !important;
+    border: none !important;
+    color: var(--ds-text, #0f172a) !important;
+    font-size: 0.85rem !important;
+    outline: none !important;
+    flex: 1 !important;
+}
+
+body.dark-mode .vin-lookup-container input,
+body[data-theme="dark"] .vin-lookup-container input {
+    color: var(--ds-text, #f1f5f9) !important;
+}
+
+.vin-lookup-container i {
+    color: var(--ds-text-muted) !important;
+}
+
+/* ── 15. CHAT TRIGGER BUTTON ────────────────────────────────── */
+.chat-trigger-btn {
+    background: var(--ds-primary, #2563eb) !important;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35) !important;
+    border-radius: 14px !important;
+    padding: 12px 20px !important;
+    font-weight: 600 !important;
+    font-size: 0.85rem !important;
+}
+
+.chat-trigger-btn:hover {
+    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45) !important;
+    transform: translateY(-1px) !important;
+}
+
+body.dark-mode .chat-trigger-btn,
+body[data-theme="dark"] .chat-trigger-btn {
+    background: var(--ds-primary, #3b82f6) !important;
+    box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35) !important;
+}
+
+/* Chat panel */
+.chat-history-sidebar {
+    background: var(--ds-bg-card, #ffffff) !important;
+    border-left: 1px solid var(--ds-border, #e2e8f0) !important;
+}
+
+body.dark-mode .chat-history-sidebar,
+body[data-theme="dark"] .chat-history-sidebar {
+    background: var(--ds-bg-card, #1e293b) !important;
+    border-left-color: var(--ds-border, #1e293b) !important;
+}
+
+.chat-input-wrapper {
+    background: var(--ds-bg-input, #f8fafc) !important;
+    border: 1px solid var(--ds-border, #e2e8f0) !important;
+}
+
+body.dark-mode .chat-input-wrapper,
+body[data-theme="dark"] .chat-input-wrapper {
+    background: var(--ds-bg-input, #1e293b) !important;
+    border-color: var(--ds-border, #334155) !important;
+}
+
+/* ── 16. RESPONSIVE — TABLET ────────────────────────────────── */
+@media (max-width: 1200px) {
+    .donut-visual-container {
+        flex-direction: column !important;
+        align-items: center !important;
+    }
+    .legend-grid-v2 {
+        width: 100% !important;
+    }
+}
+
+/* ── 17. RESPONSIVE — MOBILE ────────────────────────────────── */
+@media (max-width: 768px) {
+    .fleet-v2-container {
+        padding: 12px !important;
+    }
+    .dash-v2-kpi-row {
+        gap: 12px !important;
+    }
+    .dash-v2-kpi-card {
+        min-height: 120px !important;
+    }
+    .dash-v2-kpi-card .main-val {
+        font-size: 1.8rem !important;
+    }
+    .dash-v2-overview-section {
+        grid-template-columns: 1fr !important;
+    }
+    .dash-v2-widgets-row {
+        grid-template-columns: 1fr !important;
+    }
+    .donut-visual-container {
+        flex-direction: column !important;
+    }
+    .matrix-actions-row {
+        flex-direction: column !important;
+        gap: 12px !important;
+    }
+    .matrix-filter-group {
+        flex-wrap: wrap !important;
+    }
+    .matrix-search-wrap {
+        width: 100% !important;
+    }
+    .matrix-search-wrap input {
+        width: 100% !important;
+    }
+    .dash-v2-table-wrap {
+        overflow-x: auto !important;
+    }
+    .header-actions {
+        gap: 4px !important;
+    }
+    .sidebar {
+        transform: translateX(-100%) !important;
+        z-index: 200 !important;
+        transition: transform 0.3s ease !important;
+    }
+    .sidebar.mobile-open {
+        transform: translateX(0) !important;
+    }
+    .main-wrapper {
+        margin-left: 0 !important;
+    }
+}
+
+/* ── 18. SKELETON LOADING ───────────────────────────────────── */
+.ds-skeleton {
+    background: linear-gradient(90deg,
+        var(--ds-bg-hover, #f1f5f9) 25%,
+        var(--ds-bg-active, #e2e8f0) 50%,
+        var(--ds-bg-hover, #f1f5f9) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: var(--ds-radius, 8px);
+}
+
+body.dark-mode .ds-skeleton,
+body[data-theme="dark"] .ds-skeleton {
+    background: linear-gradient(90deg,
+        var(--ds-bg-hover, #334155) 25%,
+        var(--ds-bg-active, #475569) 50%,
+        var(--ds-bg-hover, #334155) 75%);
+    background-size: 200% 100%;
+}
+
+@keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* ── 19. MICRO-INTERACTIONS ─────────────────────────────────── */
+.dash-v2-kpi-card {
+    transition: all 200ms ease !important;
+}
+
+.dash-v2-kpi-card:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: var(--ds-shadow-md, 0 4px 6px -1px rgba(0,0,0,0.08)) !important;
+}
+
+.glass-btn,
+.ds-btn {
+    transition: all 150ms ease !important;
+}
+
+.glass-btn:active,
+.ds-btn:active {
+    transform: scale(0.98) !important;
+}
+
+/* ── 20. PRINT STYLES ───────────────────────────────────────── */
+@media print {
+    .sidebar, .top-header, .chat-trigger-btn, .notif-sidebar {
+        display: none !important;
+    }
+    .main-wrapper {
+        margin-left: 0 !important;
+    }
+    .dash-v2-kpi-card,
+    .dash-v2-donut-card,
+    .dash-v2-insights-card,
+    .dash-v2-matrix-section {
+        break-inside: avoid !important;
+    }
+}

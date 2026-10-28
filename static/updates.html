@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fleet AI — Project Timeline</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --border: #334155;
+            --text: #f1f5f9;
+            --text-dim: #94a3b8;
+            --green: #10b981;
+            --red: #ef4444;
+            --yellow: #f59e0b;
+            --blue: #3b82f6;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', system-ui, sans-serif;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        .container { max-width: 860px; margin: 0 auto; }
+        header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+        header h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+        header p { color: var(--text-dim); font-size: 0.9rem; }
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            margin-bottom: 36px;
+            flex-wrap: wrap;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            font-weight: 500;
+        }
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        .timeline {
+            position: relative;
+            padding-left: 32px;
+        }
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 11px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--border);
+        }
+        .day-group {
+            margin-bottom: 40px;
+            position: relative;
+        }
+        .day-group::before {
+            content: '';
+            position: absolute;
+            left: -27px;
+            top: 6px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--blue);
+            border: 3px solid var(--bg);
+            z-index: 1;
+        }
+        .day-label {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--blue);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .entry {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 10px;
+            transition: border-color 0.2s, transform 0.2s;
+        }
+        .entry:hover {
+            transform: translateX(4px);
+        }
+        .entry.feat { border-left: 4px solid var(--green); }
+        .entry.fix  { border-left: 4px solid var(--red); }
+        .entry.config { border-left: 4px solid var(--yellow); }
+        .entry-time {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            margin-bottom: 4px;
+        }
+        .entry-text {
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        .tag {
+            display: inline-block;
+            font-size: 0.65rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 6px;
+            margin-right: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .tag.feat { background: rgba(16,185,129,0.15); color: var(--green); }
+        .tag.fix  { background: rgba(239,68,68,0.15); color: var(--red); }
+        .tag.config { background: rgba(245,158,11,0.15); color: var(--yellow); }
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            color: var(--text-dim);
+        }
+        .empty-state h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.2rem;
+            margin-bottom: 8px;
+            color: var(--text);
+        }
+        .auto-refresh {
+            text-align: center;
+            margin-top: 32px;
+            font-size: 0.75rem;
+            color: var(--text-dim);
+        }
+        .auto-refresh span { color: var(--green); font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Project Timeline</h1>
+            <p>Live history of changes — auto-updated via PowerShell</p>
+        </header>
+
+        <div class="legend">
+            <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> [FEAT] New Features</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div> [FIX] Bug Fixes</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div> [CONFIG] Server / Config Changes</div>
+        </div>
+
+        <div id="timeline" class="timeline">
+            <!-- ENTRIES INJECTED BY log-change.ps1 -->
+        </div>
+
+        <div class="auto-refresh">
+            Auto-refreshes every <span>30 seconds</span> · Powered by Fleet AI
+        </div>
+    </div>
+
+    <script>
+        async function loadTimeline() {
+            try {
+                const resp = await fetch('/static/timeline-data.json?' + Date.now());
+                if (!resp.ok) {
+                    document.getElementById('timeline').innerHTML = '<div class="empty-state"><h2>No entries yet</h2><p>Run log-change.ps1 to start tracking project history.</p></div>';
+                    return;
+                }
+                const data = await resp.json();
+                if (!data.entries || data.entries.length === 0) {
+                    document.getElementById('timeline').innerHTML = '<div class="empty-state"><h2>No entries yet</h2><p>Run log-change.ps1 to start tracking project history.</p></div>';
+                    return;
+                }
+
+                const grouped = {};
+                data.entries.forEach(e => {
+                    if (!grouped[e.date]) grouped[e.date] = [];
+                    grouped[e.date].push(e);
+                });
+
+                let html = '';
+                for (const [date, entries] of Object.entries(grouped)) {
+                    const d = new Date(date + 'T00:00:00');
+                    const label = d.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+                    html += `<div class="day-group"><div class="day-label">${label}</div>`;
+                    entries.forEach(e => {
+                        const type = e.type.toLowerCase();
+                        html += `<div class="entry ${type}"><div class="entry-time">${e.time || ''}</div><div class="entry-text"><span class="tag ${type}">[${e.type}]</span> ${escapeHtml(e.text)}</div></div>`;
+                    });
+                    html += '</div>';
+                }
+                document.getElementById('timeline').innerHTML = html;
+            } catch (err) {
+                console.error('Failed to load timeline:', err);
+            }
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        loadTimeline();
+        setInterval(loadTimeline, 30000);
+    </script>
+</body>
+</html>

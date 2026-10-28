@@ -1,0 +1,20 @@
+.env
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.log
+.pytest_cache/
+uploads/
+node_modules/
+
+# The auto-start pair's own residue: `*.log` does not match a rotated `.log.previous` sibling, and the
+# pid file is this machine's process id, not part of the project.
+*.log.previous
+backend_auto.pid
+
+# Phase C13 secret scan. `static/timeline-data.json` is a stale demo asset - `script.js` fetches it at
+# a path the server does not mount, so nothing reads it successfully - and one of its 42 entries quotes
+# the PC12 PostgreSQL password verbatim. It is kept out of history until the file itself is sanitized
+# (an owner decision, open as the C11 "stale statics" follow-up).
+static/timeline-data.json
