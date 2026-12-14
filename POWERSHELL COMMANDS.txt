@@ -1,0 +1,60 @@
+﻿PS C:\Users\Administrator\Downloads\RAG BASED CHATBOT\Fleet-AI-Chatbot-NEW> (Get-Content '..\
+landing page\landing page\app\page.tsx' -Encoding UTF8)[334..399] |
+>>   ForEach-Object -Begin { $n = 335 } -Process { '{0,4}: {1}' -f $n++, $_ }
+ 335:           ].map(([doc,region],i)=><div className="document-row" key={doc}><div><b>{doc}</b><small>{region} · Multi-currency compatible</small></div><span className={i===2?"expired":i===3?"soon":"valid"}>{i===2?"Expired":i===3?"Expiring Soon":"Valid"}</span></div>)}</div>
+ 336:         </Reveal>
+ 337:       </section>
+ 338:
+ 339:       <section className="section mobile-section">
+ 340:         <Reveal className="section-heading"><p className="eyebrow">06 — MOBILE OPERATIONS</p><h2>{S.s6a}</h2></Reveal>
+ 341:         <Reveal className="mobile-showcase">
+ 342:           <div className="phone phone-driver"><div className="phone-speaker" /><div className="phone-screen"><p>DRIVER APP</p><h3>Trip in progress</h3><div className="phone-map"><span /><i /></div><div className="phone-actions"><b>Start DVIR</b><b>Trip Log</b></div></div></div>
+ 343:           <div className="mobile-features">{["Trip logs and live assignments","Pre-trip and post-trip DVIR","Push alert capability","Technician work-order updates","English, Urdu and RTL support"].map((x,i)=><div key={x}><span>0{i+1}</span><b>{x}</b></div>)}</div>
+ 344:           <div className="phone phone-tech"><div className="phone-speaker" /><div className="phone-screen"><p>TECHNICIAN APP</p><h3>Work Order WO-1842</h3><div className="job-check"><span>✓</span><div><b>Replace oil filter</b><small>Completed</small></div></div><div className="job-check"><span>•</span><div><b>Inspect brake pads</b><small>In progress</small></div></div><div className="phone-actions"><b>Update Job</b></div></div></div>
+ 345:         </Reveal>
+ 346:       </section>
+ 347:
+ 348:       <section className="section comparison">
+ 349:         <Reveal className="section-heading"><p className="eyebrow">07 — WHY AI-TELEMATICS</p><h2>{S.s7a}</h2></Reveal>
+ 350:         <Reveal className="comparison-table"><div className="comparison-head"><span>Capability</span><span>Basic GPS Tracking</span><span>AI-Telematics OS</span></div>{[["GPS tracking","✓","✓"],["Conversational AI","—","✓"],["Predictive maintenance","—","✓"],["Workshop management","—","✓"],["Spare parts inventory","—","✓"],["Digital inspections","—","✓"],["Fuel intelligence","Limited","✓"],["Regional compliance","—","✓"],["Multilingual support","—","10 languages"]].map(row=><div className="comparison-row" key={row[0]}><b>{row[0]}</b><span>{row[1]}</span><strong>{row[2]}</strong></div>)}</Reveal>
+ 351:       </section>
+ 352:
+ 353:       <section className="section security" id="security">
+ 354:         <Reveal className="section-heading"><p className="eyebrow">08 — SECURITY AND SCALE</p><h2>{S.s8a}</h2></Reveal>
+ 355:         <div className="security-grid">{[["ROLE-BASED ACCESS","Admin, Manager, Technician and Driver roles"],["HIGH-THROUGHPUT DATA","PostgreSQL and FastAPI architecture"],["GPS INGESTION","Existing Traccar GPS ingestion"],["DEPLOYMENT","Cloud and on-premise flexibility"]].map(([title,body],i)=><Reveal className="security-card" delay={i*.07} key={title}><span>0{i+1}</span><h3>{title}</h3><p>{body}</p></Reveal>)}</div>
+ 356:       </section>
+ 357:
+ 358:       <section className="section faq-section" id="faq">
+ 359:         <Reveal className="section-heading split-heading">
+ 360:           <div>
+ 361:             <p className="eyebrow">{S.s9e}</p>
+ 362:             <h2>{S.s9a}</h2>
+ 363:           </div>
+ 364:           <p>{S.s9p}</p>
+ 365:         </Reveal>
+ 366:         <div className="faq-list">
+ 367:           {faqs.map(([q, a], i) => (
+ 368:             <details className="faq-item" key={q} open={i === 0}>
+ 369:               <summary>
+ 370:                 <span className="faq-num">0{i + 1}</span>
+ 371:                 <span className="faq-q">{q}</span>
+ 372:                 <span className="faq-plus" aria-hidden="true">+</span>
+ 373:               </summary>
+ 374:               <p className="faq-a">{a}</p>
+ 375:             </details>
+ 376:           ))}
+ 377:         </div>
+ 378:       </section>
+ 379:
+ 380:       <PricingBuilder />
+ 381:
+ 382:       <section className="final-cta" id="demo">
+ 383:         <div className="cta-grid" /><Reveal className="cta-content"><p className="eyebrow">ENTERPRISE FLEET INTELLIGENCE</p><h2>{S.ctaa}<br/><span>{S.ctab}</span></h2><p>{S.ctap}</p><button className="primary-button" onClick={() => openDemo("bottom_cta")}>Book a Live Demo <span>↗</span></button></Reveal>
+ 384:       </section>
+ 385:           <ModuleExplorerModal activeCode={activeModule} lang={lang} onSelect={setActiveModule} onClose={() => setActiveModule(null)} />
+ 386:           <BookDemoModal open={demoOpen} initialFocus={demoFocus} sourceSection={demoSource} onClose={() => setDemoOpen(false)} />
+ 387:           <LandingInfoChat />
+ 388:     </main>
+ 389:   );
+ 390: }
+PS C:\Users\Administrator\Downloads\RAG BASED CHATBOT\Fleet-AI-Chatbot-NEW>

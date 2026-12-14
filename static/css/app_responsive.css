@@ -1,0 +1,135 @@
+﻿#app-view,
+#app-view * {
+  box-sizing: border-box;
+}
+
+#app-view .app-container {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+#app-view .sidebar {
+  width: clamp(12.5rem, 16.5vw, 15.5rem);
+  flex: 0 0 clamp(12.5rem, 16.5vw, 15.5rem);
+}
+
+#app-view .sidebar.collapsed {
+  width: 4.5rem;
+  flex-basis: 4.5rem;
+}
+
+#app-view .main-content,
+#app-view .content-area,
+#app-view .dash-v2-overview-section > *,
+#app-view .kpi-main-interactive > *,
+#app-view .kpi-content-box,
+#app-view .donut-visual-container > *,
+#app-view [class*="card"],
+#app-view [class*="panel"] {
+  min-width: 0;
+  height: auto;
+}
+
+#app-view .stats-row,
+#app-view .dash-v2-kpi-grid,
+#app-view .kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16.5rem), 1fr)) !important;
+  gap: clamp(0.75rem, 1.4vw, 1.25rem);
+}
+
+#app-view .dash-v2-overview-section,
+#app-view .intel-grid,
+#app-view .maintenance-grid,
+#app-view .charts-grid-equal,
+#app-view .profile-details-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)) !important;
+}
+
+#app-view .kpi-main-interactive {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(0.65rem, 1.2vw, 1.1rem);
+}
+
+#app-view .kpi-cute-icon {
+  flex: 0 0 clamp(4.25rem, 7vw, 7.25rem) !important;
+  width: clamp(4.25rem, 7vw, 7.25rem) !important;
+  height: clamp(3.5rem, 5.2vw, 5.25rem) !important;
+  border-radius: 1rem !important;
+}
+
+#app-view .kpi-cute-icon svg {
+  width: 82% !important;
+  height: 82% !important;
+}
+
+#app-view .kpi-content-box {
+  flex: 1 1 8.5rem;
+}
+
+#app-view .kpi-content-box .main-val {
+  font-size: clamp(1.2rem, 1.9vw, 1.9rem) !important;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+#app-view .kpi-label-top {
+  font-size: clamp(0.75rem, 0.85vw, 0.9rem);
+}
+
+#app-view .donut-visual-container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+
+#app-view .donut-legend,
+#app-view .legend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: 0.5rem;
+  flex: 1 1 13rem;
+  min-width: 0;
+}
+
+#app-view .donut-legend > *,
+#app-view .legend-grid > * {
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+#app-view button,
+#app-view a,
+#app-view [class*="badge"],
+#app-view [class*="pill"] {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+#app-view .modal,
+#app-view [role="dialog"] {
+  max-width: calc(100vw - 1.5rem);
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+
+#app-view .table-responsive,
+#app-view .table-wrapper {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+@media (max-width: 860px) {
+  #app-view .sidebar {
+    width: 4.5rem;
+    flex-basis: 4.5rem;
+  }
+}

@@ -129,7 +129,16 @@ def row_to_vehicle(row: Any) -> dict:
 
 
 async def list_live_vehicles(db: AsyncSession, *, limit: int) -> list[dict]:
-    result = await db.execute(LIVE_QUERY, {"limit": limit})
+    from app.core.admin_ui import get_scoped_device_ids
+    sids = get_scoped_device_ids()
+    if sids is not None:
+        if len(sids) == 0:
+            log.info("[ADMIN_UI] live vehicles returned=0 (empty scope)")
+            return []
+        q = text(LIVE_QUERY.text.replace("WHERE d.disabled = false", "WHERE d.disabled = false AND d.id = ANY(:sids)"))
+        result = await db.execute(q, {"limit": limit, "sids": sids})
+    else:
+        result = await db.execute(LIVE_QUERY, {"limit": limit})
     vehicles = [row_to_vehicle(row) for row in result.all()]
     log.info("[ADMIN_UI] live vehicles returned=%s", len(vehicles))
     return vehicles

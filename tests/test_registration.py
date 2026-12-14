@@ -33,7 +33,7 @@ def _traccar():
     traccar.find_user_by_email = AsyncMock(return_value=None)
     traccar.find_device_by_unique_id = AsyncMock(return_value=None)
     traccar.create_user = AsyncMock(return_value={"id": 501})
-    traccar.create_device = AsyncMock(return_value={"id": 702})
+    traccar.create_traccar_device = AsyncMock(return_value={"id": 702})
     traccar.link_permission = AsyncMock(return_value=None)
     traccar.delete_user = AsyncMock(return_value=None)
     traccar.delete_device = AsyncMock(return_value=None)
@@ -76,7 +76,9 @@ def test_resolve_uniqueid_falls_back_to_sequenced_imei():
 def test_device_creation_failure_deletes_the_user_and_writes_no_row():
     db = _db()
     traccar = _traccar()
-    traccar.create_device = AsyncMock(side_effect=TraccarError("device creation failed"))
+    traccar.create_traccar_device = AsyncMock(
+        side_effect=TraccarError("device creation failed")
+    )
 
     with pytest.raises(HTTPException) as excinfo:
         asyncio.run(register_driver(_payload(), db, traccar))
@@ -117,7 +119,7 @@ def test_existing_traccar_email_is_rejected_before_any_write():
 
     assert excinfo.value.status_code == 409
     traccar.create_user.assert_not_awaited()
-    traccar.create_device.assert_not_awaited()
+    traccar.create_traccar_device.assert_not_awaited()
     db.add.assert_not_called()
 
 
@@ -137,7 +139,9 @@ def test_duplicate_local_email_never_burns_a_fallback_number():
 def test_compensation_failure_does_not_replace_the_original_error():
     db = _db()
     traccar = _traccar()
-    traccar.create_device = AsyncMock(side_effect=TraccarError("device creation failed"))
+    traccar.create_traccar_device = AsyncMock(
+        side_effect=TraccarError("device creation failed")
+    )
     traccar.delete_user = AsyncMock(side_effect=TraccarError("cleanup unreachable"))
 
     with pytest.raises(HTTPException) as excinfo:

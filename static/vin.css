@@ -63,7 +63,7 @@
   width: 100%; box-sizing: border-box; background: #f9fafb; color: #111827;
 }
 .vin-input:focus {
-  border-color: #3b82f6; background: #ffffff; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  border-color: var(--ds-primary, #3b82f6); background: #ffffff; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-primary, #3b82f6) 10%, transparent);
 }
 .vin-input.is-invalid { border-color: #ef4444; background: #fef2f2; }
 .vin-error-msg { color: #ef4444; font-size: 12px; margin-top: 8px; min-height: 16px; font-weight: 500; }

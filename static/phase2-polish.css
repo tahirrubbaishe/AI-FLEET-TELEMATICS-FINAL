@@ -604,7 +604,13 @@ body[data-theme="dark"] .input-field {
     color: var(--ds-text, #f1f5f9) !important;
 }
 
-.input-field:focus {
+/* The theme-scoped border rules above are body.dark-mode .input-field (0,2,1), which outranks a
+   plain .input-field:focus (0,2,0); without the same prefix here the focus border never wins and
+   the input keeps its neutral outline in dark mode. */
+.input-field:focus,
+body.dark-mode .input-field:focus,
+body[data-theme="dark"] .input-field:focus,
+body.light-theme .input-field:focus {
     border-color: var(--ds-primary, #2563eb) !important;
     box-shadow: 0 0 0 3px var(--ds-primary-light, rgba(37,99,235,0.08)) !important;
     outline: none !important;
@@ -842,7 +848,7 @@ body[data-theme="dark"] .vin-lookup-container input {
 /* ── 15. CHAT TRIGGER BUTTON ────────────────────────────────── */
 .chat-trigger-btn {
     background: var(--ds-primary, #2563eb) !important;
-    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35) !important;
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--ds-primary, #2563eb) 35%, transparent) !important;
     border-radius: 14px !important;
     padding: 12px 20px !important;
     font-weight: 600 !important;
@@ -850,14 +856,14 @@ body[data-theme="dark"] .vin-lookup-container input {
 }
 
 .chat-trigger-btn:hover {
-    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45) !important;
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--ds-primary, #2563eb) 45%, transparent) !important;
     transform: translateY(-1px) !important;
 }
 
 body.dark-mode .chat-trigger-btn,
 body[data-theme="dark"] .chat-trigger-btn {
     background: var(--ds-primary, #3b82f6) !important;
-    box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35) !important;
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--ds-primary, #3b82f6) 35%, transparent) !important;
 }
 
 /* Chat panel */

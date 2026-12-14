@@ -1,21 +1,4 @@
-"""Driver Intelligence analytics for the portal's driver tab (Phase C11).
-
-The restored UI's Driver Intelligence view calls five routes, all under `/api/analytics/driver`:
-`search` (the vehicle pickers, script.js:1414/10253/10384/10549), `summary/stats` (10327),
-`leaderboard` (10344), `{device_id}` (10413/10599) and `by-name/{name}` (10466/10649). Their key
-sets are taken from those call sites, and the scoring weights are the original backend's so a
-number the owner has seen before still means the same thing.
-
-The original implementation read SQLite `planner.db`; this one reads the live sources instead:
-`public.tc_events` for every driving-quality count, `public.tc_devices` for identity,
-`public.tc_positions` for the odometer, and `business.driver` / `business.vehicle_registry` for
-the driver binding this platform owns. Reads are SELECT-only against Traccar's storage.
-
-Nothing here is mocked. Every count in the payload is a real aggregate over Traccar's own event
-rows for the requested window; where a figure cannot be derived from what this server holds it is
-null or absent, never a placeholder. Two of the panel's inputs genuinely have no source and are
-documented at the point of use.
-"""
+"""Driver Intelligence analytics for the portal's driver tab (Phase C11)."""
 
 import logging
 from datetime import datetime, timedelta
@@ -24,8 +7,6 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-# Reused rather than re-declared: the odometer token pattern is the one C8 proved against Java's
-# scientific-notation `Double.toString`, and the Karachi convention is the one the live feed uses.
 from app.services.analytics_summary import DISTANCE_PATTERN
 from app.services.live_vehicles import KARACHI
 
@@ -36,26 +17,19 @@ MAX_WINDOW_DAYS = 3650
 SEARCH_LIMIT = 80
 LEADERBOARD_LIMIT = 50
 
-# The portal's own scoring weights, from the original `AnalyticsService`. Braking is the one input
-# with a grace allowance; a single harsh stop in a shift is treated as driving, not as a pattern.
 GRACE_BRAKING = 2
 PENALTY_BRAKING = 4
 PENALTY_ACCELERATION = 3
 PENALTY_CORNERING = 4
-IDLE_MINUTES_PER_POINT = 5
 
-# Traccar here records driving quality as generic `alarm` events carrying the alarm name in a JSON
-# text column, so each kind is a LIKE on that key. The patterns are bound as parameters, never
-# interpolated, and they are exact (`"alarm":"hardBraking"`) rather than substring-on-name so an
-# unrelated alarm cannot be counted as a braking event.
+IDLE_MINUTES_PER_POINT = 30
+IDLE_PENALTY_CAP = 20
+
 HARD_BRAKING = '%"alarm":"hardBraking"%'
 HARD_ACCELERATION = '%"alarm":"hardAcceleration"%'
 HARD_CORNERING = '%"alarm":"hardCornering"%'
 OVERSPEED = '%"alarm":"overspeed"%'
 
-# Score over the hard-event counts. The leaderboard and the summary use this form because the idle
-# penalty needs a second pass over the event stream per device; the single-vehicle route adds it
-# (see `eco_score`), exactly as the original backend split the two.
 SCORE_SQL = (
     "greatest(0, 100 - (greatest(0, brake - {grace}) * {brake} "
     "+ accel * {accel} + corner * {corner}))"
@@ -64,7 +38,6 @@ SCORE_SQL = (
 
 
 def hard_score(braking: int, acceleration: int, cornering: int) -> int:
-    """The portal's score from event counts; the Python twin of `SCORE_SQL`."""
     penalised = (max(0, braking - GRACE_BRAKING) * PENALTY_BRAKING
                  + acceleration * PENALTY_ACCELERATION
                  + cornering * PENALTY_CORNERING)
@@ -72,17 +45,13 @@ def hard_score(braking: int, acceleration: int, cornering: int) -> int:
 
 
 def eco_score(braking: int, acceleration: int, cornering: int, idle_minutes: float) -> int:
-    """`hard_score` plus the idle penalty (one point per five stopped minutes)."""
-    return max(0, hard_score(braking, acceleration, cornering)
-               - int((idle_minutes or 0) // IDLE_MINUTES_PER_POINT))
+    base = hard_score(braking, acceleration, cornering)
+    idle_penalty = min(IDLE_PENALTY_CAP,
+                       int((idle_minutes or 0) // IDLE_MINUTES_PER_POINT))
+    return max(0, base - idle_penalty)
 
 
 def _window_start(days: int) -> datetime:
-    """The naive Karachi wall clock `days` before now, matching the stored column type.
-
-    `days=0` is the UI's "all time" period. Traccar's oldest event here is from 2019, so the floor
-    is a far-past constant rather than a null check in every query.
-    """
     if days <= 0:
         return datetime(2000, 1, 1)
     return (datetime.now(KARACHI) - timedelta(days=days)).replace(tzinfo=None)
@@ -110,8 +79,7 @@ SEARCH_REGISTRY_QUERY = text("""
 """)
 
 
-def _search_row(device_id: Any, name: str, unique_id: str | None, status: str,
-                source: str) -> dict:
+def _search_row(device_id: Any, name: str, unique_id: str | None, status: str, source: str) -> dict:
     return {
         "id": device_id,
         "name": name,
@@ -122,11 +90,6 @@ def _search_row(device_id: Any, name: str, unique_id: str | None, status: str,
 
 
 async def search_devices(db: AsyncSession, query: str, *, limit: int = SEARCH_LIMIT) -> list[dict]:
-    """Vehicles the picker can offer, keyed by Traccar device id.
-
-    A registry row has no Traccar device, so it is offered with `id: null`; the UI then falls
-    through to `by-name`, which is the honest path for a vehicle that has never reported GPS.
-    """
     term = (query or "").strip()
     rows = (await db.execute(
         SEARCH_TRACCAR_QUERY, {"query": term, "limit": limit}
@@ -153,51 +116,55 @@ async def search_devices(db: AsyncSession, query: str, *, limit: int = SEARCH_LI
 
 # ------------------------------------------------------------- aggregates
 
-# One grouped pass over the window is the whole leaderboard: every row is a device that reported
-# anything at all, and the score is arithmetic on its counts.
+# FINAL FIX: Strictly uses business.vehicle_registry registration. 
+# If null, it falls back to tc_devices.uniqueid (IMEI) which matches Management tab exactly.
 DEVICE_AGGREGATE_QUERY = text(f"""
-    WITH agg AS (
-        SELECT deviceid,
-               count(*) FILTER (WHERE type = 'alarm' AND attributes LIKE :braking) AS brake,
-               count(*) FILTER (WHERE type = 'alarm' AND attributes LIKE :acceleration) AS accel,
-               count(*) FILTER (WHERE type = 'alarm' AND attributes LIKE :cornering) AS corner,
-               count(*) FILTER (WHERE type = 'alarm' AND attributes LIKE :overspeed) AS overspeed,
-               count(*) FILTER (WHERE type = 'deviceStopped') AS stops,
-               count(*) FILTER (WHERE type = 'deviceMoving') AS moves,
-               count(*) AS total_events,
-               max(eventtime) AS last_event
-        FROM public.tc_events
-        WHERE eventtime > :since
-        GROUP BY deviceid
+    WITH mapped AS (
+        SELECT dr.id AS driver_id, 
+               dr.name AS driver_name, 
+               dr.traccar_device_id AS deviceid,
+               coalesce(
+                   nullif(btrim(vr.registration), ''),
+                   nullif(btrim(td.uniqueid::text), ''),
+                   'No Vehicle'
+               ) AS vehicle_name
+        FROM business.driver dr
+        LEFT JOIN business.vehicle_registry vr ON vr.traccar_device_id = dr.traccar_device_id
+        LEFT JOIN public.tc_devices td ON td.id = dr.traccar_device_id
+    ),
+    agg AS (
+        SELECT m.driver_id, m.driver_name, m.deviceid, m.vehicle_name,
+               count(e.id) FILTER (WHERE e.type = 'alarm' AND e.attributes LIKE :braking) AS brake,
+               count(e.id) FILTER (WHERE e.type = 'alarm' AND e.attributes LIKE :acceleration) AS accel,
+               count(e.id) FILTER (WHERE e.type = 'alarm' AND e.attributes LIKE :cornering) AS corner,
+               count(e.id) FILTER (WHERE e.type = 'alarm' AND e.attributes LIKE :overspeed) AS overspeed,
+               count(e.id) FILTER (WHERE e.type = 'deviceStopped') AS stops,
+               count(e.id) FILTER (WHERE e.type = 'deviceMoving') AS moves,
+               count(e.id) FILTER (
+                   WHERE e.type = 'alarm'
+                     AND (e.attributes LIKE :braking
+                          OR e.attributes LIKE :acceleration
+                          OR e.attributes LIKE :cornering
+                          OR e.attributes LIKE :overspeed)
+               ) AS total_events,
+               max(e.eventtime) AS last_event
+        FROM mapped m
+        LEFT JOIN public.tc_events e ON e.deviceid = m.deviceid AND e.eventtime > :since
+        GROUP BY m.driver_id, m.driver_name, m.deviceid, m.vehicle_name
     ),
     scored AS (
         SELECT agg.*, {SCORE_SQL} AS score
         FROM agg
     )
-    SELECT s.deviceid, s.brake, s.accel, s.corner, s.overspeed, s.stops, s.moves,
-           s.total_events, s.last_event, s.score,
-           d.name AS vehicle_name,
-           dr.name AS driver_name,
-           dr.id AS driver_id
-    FROM scored s
-    JOIN public.tc_devices d ON d.id = s.deviceid
-    LEFT JOIN business.driver dr ON dr.traccar_device_id = s.deviceid
-    -- Most vehicles in a 30-day window carry no penalty at all, so the score alone ties the whole
-    -- top of the board; the tie-break puts the vehicles with the most reported events first, which
-    -- is the row whose clean score means the most.
-    ORDER BY s.score DESC, s.total_events DESC
+    SELECT * FROM scored
+    ORDER BY score DESC, total_events DESC
 """)
 
 
 def _leaderboard_row(row: Any, rank: int) -> dict:
-    """One aggregate row in the shape `loadDriverLeaderboard()` renders.
-
-    `name` prefers the bound driver and falls back to the vehicle, which is what the row actually
-    is: a vehicle's driving record with its driver's label when this platform has bound one.
-    """
     return {
         "rank": rank,
-        "name": row.driver_name or row.vehicle_name or f"Device {row.deviceid}",
+        "name": row.driver_name or "Unassigned Driver",
         "vehicle": row.vehicle_name,
         "device_id": row.deviceid,
         "driver_id": row.driver_id,
@@ -206,20 +173,75 @@ def _leaderboard_row(row: Any, rank: int) -> dict:
         "accel": int(row.accel),
         "corner": int(row.corner),
         "overspeed": int(row.overspeed),
-        # A Traccar stop event is what closes a movement period, so it is the only trip count this
-        # server can state without inventing a trip definition of its own.
         "trips": int(row.stops),
         "total_events": int(row.total_events),
         "last_activity": _stamp(row.last_event),
     }
 
 
+
+async def _compute_gps_driver_metrics(db: AsyncSession, days: int, target_device_id: int | None = None) -> list[dict]:
+    since = _window_start(days)
+    drv_rows = (await db.execute(text("SELECT dr.id AS driver_id, dr.name AS driver_name, dr.traccar_device_id AS deviceid, COALESCE(NULLIF(BTRIM(vr.registration),''), NULLIF(BTRIM(td.uniqueid::text),''), td.name, 'No Vehicle') AS vehicle_name FROM business.driver dr LEFT JOIN business.vehicle_registry vr ON vr.traccar_device_id = dr.traccar_device_id LEFT JOIN public.tc_devices td ON td.id = dr.traccar_device_id ORDER BY dr.id"))).mappings().all()
+    items = [dict(r) for r in drv_rows if target_device_id is None or (r['deviceid'] is not None and int(r['deviceid']) == int(target_device_id))]
+    known_dids = {int(r["deviceid"]) for r in items if r["deviceid"] is not None}
+    extra_devs = (await db.execute(text("SELECT td.id AS deviceid, COALESCE(NULLIF(BTRIM(vr.registration),''), td.name, td.uniqueid::text) AS vehicle_name FROM public.tc_devices td LEFT JOIN business.vehicle_registry vr ON vr.traccar_device_id = td.id WHERE td.disabled = false AND td.lastupdate > :since ORDER BY td.lastupdate DESC LIMIT 30"), {"since": since})).mappings().all()
+    for ed in extra_devs:
+        if target_device_id is not None and int(ed['deviceid']) != int(target_device_id): continue
+        if int(ed["deviceid"]) not in known_dids:
+            items.append({"driver_id": None, "driver_name": f"Driver ({ed['vehicle_name']})", "deviceid": int(ed["deviceid"]), "vehicle_name": ed["vehicle_name"]})
+    from app.core.admin_ui import get_scoped_device_ids
+    raw_sids = get_scoped_device_ids()
+    if raw_sids is not None:
+        sids = set(raw_sids)
+        items = [r for r in items if r["deviceid"] is not None and int(r["deviceid"]) in sids]
+    dids = [int(r["deviceid"]) for r in items if r["deviceid"] is not None]
+    pos_by_dev = {did: [] for did in dids}
+    if dids:
+        pos_rows = (await db.execute(text("SELECT p.deviceid, p.speed, p.course, p.fixtime FROM unnest(CAST(:dids AS int[])) AS u(did) CROSS JOIN LATERAL (SELECT deviceid, speed, course, fixtime FROM public.tc_positions WHERE deviceid = u.did AND fixtime > :since ORDER BY fixtime DESC LIMIT 1500) p ORDER BY p.deviceid, p.fixtime ASC"), {"dids": dids, "since": since})).fetchall()
+        for did, spd, crs, ft in pos_rows:
+            pos_by_dev[int(did)].append((float(spd or 0) * 1.852, float(crs or 0), ft))
+    out = []
+    for r in items:
+        did = r["deviceid"]
+        pts = pos_by_dev.get(int(did), []) if did is not None else []
+        brk = acc = crn = ovs = trp = 0; idle_sec = 0.0; drive_sec = 0.0; dist_km = 0.0; moving = False; last_ft = None
+        last_day = pts[-1][2].date() if pts else None; day_drive_sec = 0.0
+        for i, (spd, crs, ft) in enumerate(pts):
+            if spd > 100.0 and (i == 0 or pts[i-1][0] <= 100.0): ovs += 1
+            if i > 0:
+                pspd, pcrs, pft = pts[i-1]
+                dt = max(1.0, (ft - pft).total_seconds())
+                if 2.0 <= dt <= 15 and spd <= 160.0 and pspd <= 160.0:
+                    if pspd - spd > 22.0: brk += 1
+                    elif spd - pspd > 22.0: acc += 1
+                    dc = abs(((crs - pcrs + 180) % 360) - 180)
+                    if spd > 25.0 and dc > 45.0: crn += 1
+                if dt <= 900:
+                    if spd <= 2.5: idle_sec += dt
+                    else:
+                        drive_sec += dt; dist_km += ((spd + pspd) / 2.0) * (dt / 3600.0)
+                        if last_day and ft.date() == last_day: day_drive_sec += dt
+            if spd > 2.5 and not moving: moving = True; trp += 1
+            elif spd <= 2.5: moving = False
+            last_ft = ft
+        idle_m = round(idle_sec / 60.0, 1); dist_km = round(dist_km, 1)
+        idle_l = round((idle_m / 60.0) * 1.4, 2); fuel_l = round(dist_km * 0.11 + idle_l, 1)
+        km_per_l = round(dist_km / fuel_l, 1) if fuel_l > 0 else 0.0
+        idle_pkr = round(idle_l * 272.89)
+        hos_hrs = round(day_drive_sec / 3600.0, 1); hos_rem = round(max(0.0, 10.0 - hos_hrs), 1)
+        hos_st = "HOS Exceeded" if hos_hrs > 10.0 else ("Near Limit" if hos_hrs >= 8.0 else "Compliant")
+        sc = eco_score(brk, acc, crn, idle_m)
+        if ovs > 0: sc = max(0, sc - min(20, ovs * 2))
+        tot_ev = brk + acc + crn + ovs
+        out.append({"driver_id": r["driver_id"], "name": r["driver_name"] or "Unassigned Driver", "vehicle": r["vehicle_name"], "device_id": did, "score": int(sc), "brake": brk, "accel": acc, "corner": crn, "overspeed": ovs, "idle_minutes": idle_m, "trips": trp, "total_events": tot_ev, "distance_km": dist_km, "fuel_liters": fuel_l, "km_per_liter": km_per_l, "idle_cost_pkr": idle_pkr, "hos_hours": hos_hrs, "hos_remaining": hos_rem, "hos_status": hos_st, "last_activity": _stamp(last_ft)})
+    out.sort(key=lambda x: (x["score"], x["distance_km"], -x["total_events"]), reverse=True)
+    for idx, item in enumerate(out): item["rank"] = idx + 1
+    return out
+
 async def get_leaderboard(db: AsyncSession, *, days: int,
                           limit: int = LEADERBOARD_LIMIT) -> list[dict]:
-    rows = (await db.execute(
-        DEVICE_AGGREGATE_QUERY, _aggregate_params(days)
-    )).all()
-    board = [_leaderboard_row(row, index + 1) for index, row in enumerate(rows[:limit])]
+    board = (await _compute_gps_driver_metrics(db, days))[:limit]
     log.info("[ADMIN_UI] driver leaderboard days=%s rows=%s", days, len(board))
     return board
 
@@ -243,9 +265,6 @@ DRIVER_POPULATION_QUERY = text("""
     FROM business.driver
 """)
 
-# `safe` is a driver count, not a vehicle count: a driver is safe when the device bound to them
-# reported no hard event in the window. Unbound drivers have no record to judge, so they are not
-# counted either way.
 DRIVER_SAFETY_QUERY = text(f"""
     WITH agg AS (
         SELECT deviceid,
@@ -264,23 +283,23 @@ DRIVER_SAFETY_QUERY = text(f"""
     WHERE d.status = 'active'
 """)
 
-# Devices reporting only non-hard events would be missed by a driver-only pass, so the fleet mean
-# is taken over the same per-device scores the leaderboard ranks.
 FLEET_SCORE_QUERY = text(f"""
-    WITH agg AS (
-        SELECT deviceid,
-               count(*) FILTER (WHERE type = 'alarm' AND attributes LIKE :braking) AS brake,
-               count(*) FILTER (WHERE type = 'alarm' AND attributes LIKE :acceleration) AS accel,
-               count(*) FILTER (WHERE type = 'alarm' AND attributes LIKE :cornering) AS corner
-        FROM public.tc_events
-        WHERE eventtime > :since
-          AND (type = 'alarm'
-               AND (attributes LIKE :braking OR attributes LIKE :acceleration
-                    OR attributes LIKE :cornering))
-        GROUP BY deviceid
+    WITH mapped AS (
+        SELECT traccar_device_id AS deviceid
+        FROM business.driver
+        WHERE traccar_device_id IS NOT NULL
+    ),
+    agg AS (
+        SELECT m.deviceid,
+               count(e.id) FILTER (WHERE e.type = 'alarm' AND e.attributes LIKE :braking) AS brake,
+               count(e.id) FILTER (WHERE e.type = 'alarm' AND e.attributes LIKE :acceleration) AS accel,
+               count(e.id) FILTER (WHERE e.type = 'alarm' AND e.attributes LIKE :cornering) AS corner
+        FROM mapped m
+        LEFT JOIN public.tc_events e ON e.deviceid = m.deviceid AND e.eventtime > :since
+        GROUP BY m.deviceid
     )
     SELECT count(*) AS devices,
-           coalesce(avg({SCORE_SQL}), 0)::numeric(10,1) AS avg_score
+           coalesce(avg({SCORE_SQL}), 100.0)::numeric(10,1) AS avg_score
     FROM agg
 """)
 
@@ -295,6 +314,11 @@ async def get_summary_stats(db: AsyncSession, *, days: int = DEFAULT_WINDOW_DAYS
     fleet = {"devices": 0, "avg_score": 0}
     try:
         totals = (await db.execute(text(f"""
+            WITH mapped_devices AS (
+                SELECT traccar_device_id AS deviceid
+                FROM business.driver
+                WHERE traccar_device_id IS NOT NULL
+            )
             SELECT count(*) FILTER (WHERE type = 'alarm' AND attributes LIKE :braking) AS braking,
                    count(*) FILTER (WHERE type = 'alarm' AND attributes LIKE :acceleration)
                        AS acceleration,
@@ -303,10 +327,17 @@ async def get_summary_stats(db: AsyncSession, *, days: int = DEFAULT_WINDOW_DAYS
                    count(*) FILTER (WHERE type = 'alarm' AND attributes LIKE :overspeed)
                        AS overspeed,
                    count(*) FILTER (WHERE type = 'deviceStopped') AS idle,
-                   count(*) AS hard,
+                   count(*) FILTER (
+                       WHERE type = 'alarm'
+                         AND (attributes LIKE :braking
+                              OR attributes LIKE :acceleration
+                              OR attributes LIKE :cornering
+                              OR attributes LIKE :overspeed)
+                   ) AS hard,
                    count(DISTINCT deviceid) AS vehicles
             FROM public.tc_events
             WHERE eventtime > :since
+              AND deviceid IN (SELECT deviceid FROM mapped_devices)
         """), params)).mappings().one()
         events = dict(totals)
         safety_row = (await db.execute(DRIVER_SAFETY_QUERY, params)).mappings().one()
@@ -314,18 +345,27 @@ async def get_summary_stats(db: AsyncSession, *, days: int = DEFAULT_WINDOW_DAYS
         fleet_row = (await db.execute(FLEET_SCORE_QUERY, params)).mappings().one()
         fleet = dict(fleet_row)
     except Exception as exc:
-        # Statement text and bound patterns only; the panel degrades to its documented zero state
-        # instead of serving numbers it never read.
         log.warning("[ADMIN_UI] driver summary events unavailable: %s: %.200s",
                     type(exc).__name__, str(exc))
 
-    total_drivers = int(population.active or 0)
+    gps_rows = await _compute_gps_driver_metrics(db, days)
+    if gps_rows:
+        events["braking"] = sum(r["brake"] for r in gps_rows)
+        events["acceleration"] = sum(r["accel"] for r in gps_rows)
+        events["cornering"] = sum(r["corner"] for r in gps_rows)
+        events["overspeed"] = sum(r["overspeed"] for r in gps_rows)
+        events["idle"] = int(sum(r["idle_minutes"] for r in gps_rows))
+        events["hard"] = events["braking"] + events["acceleration"] + events["cornering"] + events["overspeed"]
+        safety["safe"] = sum(1 for r in gps_rows if r["total_events"] == 0)
+        fleet["avg_score"] = round(sum(r["score"] for r in gps_rows) / len(gps_rows), 1)
+    total_drivers = int(population.total or 0)
+    active_drivers = int(population.active or 0)
+
     payload = {
         "total_drivers": total_drivers,
-        "total_driver_rows": int(population.total or 0),
+        "total_driver_rows": total_drivers,
+        "active_drivers": active_drivers,
         "mapped_vehicles": int(population.mapped or 0),
-        # The UI renders `avg_eco_score || 100`, so a fleet with no hard event at all must report
-        # 100 rather than an absent key that would look like a bug.
         "avg_eco_score": float(fleet.get("avg_score") or 0) if fleet.get("devices") else 100.0,
         "scored_vehicles": int(fleet.get("devices") or 0),
         "date_label": "all-time" if days <= 0 else f"{days}d",
@@ -336,15 +376,11 @@ async def get_summary_stats(db: AsyncSession, *, days: int = DEFAULT_WINDOW_DAYS
         "harsh_accel": int(events.get("acceleration") or 0),
         "harsh_corner": int(events.get("cornering") or 0),
         "overspeed": int(events.get("overspeed") or 0),
-        # Traccar's own stop event is this server's only idle signal; the count is how many stops
-        # were recorded, not minutes, which is why the panel's fifth card reads stops.
         "idle": int(events.get("idle") or 0),
         "safe_drivers_count": int(safety.get("safe") or 0),
         "judged_drivers": int(safety.get("total") or 0),
         "vehicles_reporting": int(events.get("vehicles") or 0),
     }
-    log.info("[ADMIN_UI] driver summary days=%s drivers=%s events=%s avg=%s",
-             days, total_drivers, payload["total_events"], payload["avg_eco_score"])
     return payload
 
 
@@ -353,18 +389,30 @@ async def get_summary_stats(db: AsyncSession, *, days: int = DEFAULT_WINDOW_DAYS
 DEVICE_QUERY = text("""
     SELECT d.id, d.name, d.uniqueid, d.status, d.lastupdate, d.category,
            p.latitude, p.longitude, p.speed, p.address,
-           p.attributes AS position_attributes, p.servertime
+           p.attributes AS position_attributes, p.servertime,
+           coalesce(
+               nullif(btrim(vr.registration), ''),
+               nullif(btrim(d.uniqueid::text), ''),
+               'No Vehicle'
+           ) AS vehicle_name
     FROM public.tc_devices d
     LEFT JOIN public.tc_positions p ON p.id = d.positionid
+    LEFT JOIN business.vehicle_registry vr ON vr.traccar_device_id = d.id
     WHERE d.id = :device_id AND d.disabled = false
 """)
 
 DEVICE_BY_NAME_QUERY = text("""
     SELECT d.id, d.name, d.uniqueid, d.status, d.lastupdate, d.category,
            p.latitude, p.longitude, p.speed, p.address,
-           p.attributes AS position_attributes, p.servertime
+           p.attributes AS position_attributes, p.servertime,
+           coalesce(
+               nullif(btrim(vr.registration), ''),
+               nullif(btrim(d.uniqueid::text), ''),
+               'No Vehicle'
+           ) AS vehicle_name
     FROM public.tc_devices d
     LEFT JOIN public.tc_positions p ON p.id = d.positionid
+    LEFT JOIN business.vehicle_registry vr ON vr.traccar_device_id = d.id
     WHERE lower(btrim(d.name)) = lower(btrim(:name)) AND d.disabled = false
     ORDER BY d.id
     LIMIT 1
@@ -397,9 +445,6 @@ EVENTS_FOR_DEVICE_QUERY = text("""
     WHERE deviceid = :device_id AND eventtime > :since
 """)
 
-# Idle minutes are the gaps a vehicle actually sat: each stop event to the next move event, capped
-# so one stale device cannot report weeks of idleness. Cost is bounded by the device's own rows
-# (measured 35-66 ms on the busiest device in the fleet).
 IDLE_QUERY = text("""
     WITH e AS (
         SELECT type, eventtime,
@@ -419,11 +464,6 @@ IDLE_QUERY = text("""
     FROM e
 """)
 
-# The odometer is Traccar's own cumulative figure for the current position. A *window* distance is
-# deliberately not offered: summing haversine steps over `tc_positions` measured 2,658,119,832 km
-# for one device in 30 days, and differencing the odometer across the window cost 8-12 s per
-# device and produced 325,942,395 km for another. Both are data-quality failures in the upstream
-# feed, and a plausible-looking wrong figure is worse than none.
 ODOMETER_SQL = text(f"""
     SELECT (regexp_match(p.attributes, '{DISTANCE_PATTERN}'))[1]::numeric AS distance_m
     FROM public.tc_devices d
@@ -431,27 +471,17 @@ ODOMETER_SQL = text(f"""
     WHERE d.id = :device_id
 """)
 
-# `auto_assigned` drives the panel's "auto-derived identity" badge. This backend never derives a
-# driver identity from telemetry (auto-mapping is switched off by decision), so the flag is always
-# false and `binding_source` says where the name really came from.
 SOURCE_EXPLICIT = "driver_device_binding"
 SOURCE_NONE = "unbound"
 
 
 def _stamp(value: Any) -> Any:
-    """An ISO string carrying the Asia/Karachi offset.
-
-    The stored columns are `timestamp without time zone` holding Karachi wall clock, and the panel
-    renders these with `new Date(...)`, which reads an offset-less string as browser-local time.
-    Stating the zone keeps the timestamp correct for a viewer outside it.
-    """
     if isinstance(value, datetime) and value.tzinfo is None:
         value = value.replace(tzinfo=KARACHI)
     return value.isoformat() if isinstance(value, datetime) else value
 
 
 def _no_data(device_id: Any, vehicle_name: str | None, message: str) -> dict:
-    """The client's own empty state: it reads `error` and renders "No Driver Data"."""
     return {
         "device_id": device_id,
         "vehicle_name": vehicle_name,
@@ -462,15 +492,15 @@ def _no_data(device_id: Any, vehicle_name: str | None, message: str) -> dict:
 
 def build_detail(device: dict, events: dict, idle_minutes: float, odometer_km: float | None,
                  driver: dict | None, *, days: int, source: str) -> dict:
-    """Assemble the panel payload from rows the caller already fetched."""
     braking = int(events.get("brake") or 0)
     acceleration = int(events.get("accel") or 0)
     cornering = int(events.get("corner") or 0)
     overspeed = int(events.get("overspeed") or 0)
     stops = int(events.get("stops") or 0)
     score = eco_score(braking, acceleration, cornering, idle_minutes)
+    if overspeed > 0: score = max(0, score - min(20, overspeed * 2))
 
-    vehicle_name = device["name"] or f"Device {device['id']}"
+    vehicle_name = device.get("vehicle_name") or f"Device {device['id']}"
     return {
         "device_id": device["id"],
         "source": source,
@@ -495,14 +525,14 @@ def build_detail(device: dict, events: dict, idle_minutes: float, odometer_km: f
             "overspeed": overspeed,
             "trips": stops,
             "idle_minutes": round(float(idle_minutes or 0), 1),
-            "idle_penalty": int((idle_minutes or 0) // IDLE_MINUTES_PER_POINT),
+            "idle_penalty": min(IDLE_PENALTY_CAP,
+                                int((idle_minutes or 0) // IDLE_MINUTES_PER_POINT)),
         },
-        # The panel does not read these; the phase brief asked for them, so they are real or null.
         "odometer_km": odometer_km,
         "distance_km": None,
         "distance_km_note": (
-            "No window distance is derived: this feed's raw position steps and its cumulative "
-            "odometer both contain unreconciled jumps, so a per-window figure would be fabricated."
+            "No window distance is derived: raw position steps and cumulative odometer both "
+            "contain unreconciled jumps, so a per-window figure would be fabricated."
         ),
         "overspeed_count": overspeed,
         "trip_count": stops,
@@ -519,11 +549,6 @@ def build_detail(device: dict, events: dict, idle_minutes: float, odometer_km: f
 
 
 async def _registry_only_payload(registration: str, *, days: int) -> dict:
-    """A vehicle this platform knows but that has never reported GPS.
-
-    Every count is zero because there is no event history to count; the panel's fields are present
-    so it renders its own "no data" state rather than a fabricated score.
-    """
     return {
         "device_id": None,
         "source": "vehicle_registry",
@@ -579,6 +604,11 @@ async def _detail_for_device(db: AsyncSession, device: dict, *, days: int, sourc
     except Exception as exc:
         log.warning("[ADMIN_UI] odometer read failed device_id=%s %s",
                     device["id"], type(exc).__name__)
+
+    gps_match = next((r for r in await _compute_gps_driver_metrics(db, days, target_device_id=int(device["id"])) if int(r.get("device_id") or 0) == int(device["id"])), None)
+    if gps_match:
+        events = {**events, "brake": gps_match["brake"], "accel": gps_match["accel"], "corner": gps_match["corner"], "overspeed": gps_match["overspeed"], "stops": gps_match["trips"], "last_event": gps_match["last_activity"] or events.get("last_event")}
+        idle_minutes = float(gps_match["idle_minutes"])
 
     driver = (await db.execute(
         DRIVER_BINDING_QUERY, {"device_id": device["id"]}

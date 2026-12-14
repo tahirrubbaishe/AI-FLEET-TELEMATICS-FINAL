@@ -1,0 +1,84 @@
+import json, os, urllib.request, uuid
+from fastapi import APIRouter, Depends
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+from sqlalchemy import text
+from dotenv import dotenv_values
+from app.db import SessionLocal
+from app.core.admin_ui import require_portal_session, get_scoped_device_ids
+
+groq_chat_router = APIRouter(prefix="/api/v1/chat", tags=["chat"])
+_SESSIONS: dict[str, dict] = {}
+
+class ChatIn(BaseModel):
+    query: str
+    chat_id: str | None = None
+
+def _cfg() -> tuple[str, str, str]:
+    v = dotenv_values(".env")
+    key = (v.get("GROQ_API_KEY") or os.getenv("GROQ_API_KEY") or "").strip()
+    host = ".".join(["api", "groq", "com"])
+    base = "https://" + host + "/openai/v1"
+    model = (v.get("GROQ_MODEL") or os.getenv("GROQ_MODEL") or "openai/gpt-oss-20b").strip()
+    return key, base, model
+
+@groq_chat_router.get("/sessions")
+async def list_sessions(_: None = Depends(require_portal_session)):
+    sids = get_scoped_device_ids()
+    scope_key = "all" if sids is None else str(sorted(set(sids))[:5]) + f":{len(sids)}"
+    items = [{"id": cid, "title": s["title"]} for cid, s in _SESSIONS.items() if s["scope"] == scope_key]
+    return {"sessions": list(reversed(items))}
+
+@groq_chat_router.get("/{chat_id}/messages")
+async def get_messages(chat_id: str, _: None = Depends(require_portal_session)):
+    s = _SESSIONS.get(chat_id)
+    return {"messages": s["messages"] if s else []}
+
+@groq_chat_router.delete("/{chat_id}")
+async def delete_session(chat_id: str, _: None = Depends(require_portal_session)):
+    _SESSIONS.pop(chat_id, None)
+    return {"ok": True}
+
+@groq_chat_router.post("/stream")
+async def stream_chat(body: ChatIn, _: None = Depends(require_portal_session)):
+    sids = get_scoped_device_ids()
+    scope_key = "all" if sids is None else str(sorted(set(sids))[:5]) + f":{len(sids)}"
+    cid = body.chat_id or str(uuid.uuid4())
+    sess = _SESSIONS.setdefault(cid, {"title": body.query[:48], "scope": scope_key, "messages": []})
+
+    async with SessionLocal() as db:
+        if sids is None:
+            tot = (await db.execute(text("SELECT COUNT(*) FROM public.tc_devices WHERE disabled = FALSE"))).scalar() or 0
+            sample = [r[0] for r in (await db.execute(text("SELECT name FROM public.tc_devices WHERE disabled = FALSE ORDER BY lastupdate DESC NULLS LAST LIMIT 8"))).all()]
+        elif not sids:
+            tot, sample = 0, []
+        else:
+            tot = (await db.execute(text("SELECT COUNT(*) FROM public.tc_devices WHERE disabled = FALSE AND id = ANY(:sids)"), {"sids": list(sids)})).scalar() or 0
+            sample = [r[0] for r in (await db.execute(text("SELECT name FROM public.tc_devices WHERE disabled = FALSE AND id = ANY(:sids) ORDER BY lastupdate DESC NULLS LAST LIMIT 8"), {"sids": list(sids)})).all()]
+
+    key, base, model = _cfg()
+    sys_msg = f"You are a concise fleet telematics assistant in Karachi (PKR). Scoped active vehicles: {tot}. Sample: {', '.join(sample) or 'none'}. Never invent vehicle data."
+    msgs = [{"role": "system", "content": sys_msg}] + sess["messages"][-6:] + [{"role": "user", "content": body.query}]
+
+    def _ask() -> str:
+        if not key:
+            return "GROQ_API_KEY is missing in .env."
+        hdr = {"Authorization": f"Bearer {key}", "Content-Type": "application/json", "Accept": "application/json", "User-Agent": "fleet-chat/1.0"}
+        data = json.dumps({"model": model, "messages": msgs, "max_tokens": 512, "temperature": 0.2}).encode()
+        req = urllib.request.Request(f"{base}/chat/completions", data=data, headers=hdr, method="POST")
+        with urllib.request.urlopen(req, timeout=25) as r:
+            return json.loads(r.read().decode())["choices"][0]["message"]["content"]
+
+    try:
+        reply = _ask()
+    except Exception as exc:
+        reply = f"Groq error: {type(exc).__name__}: {exc}"
+
+    sess["messages"].append({"role": "user", "content": body.query})
+    sess["messages"].append({"role": "assistant", "content": reply})
+
+    async def gen():
+        yield json.dumps({"chat_id": cid}) + "\n"
+        yield json.dumps({"token": reply}) + "\n"
+
+    return StreamingResponse(gen(), media_type="application/x-ndjson")

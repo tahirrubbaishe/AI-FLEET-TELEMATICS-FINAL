@@ -76,3 +76,4 @@ async def get_current_driver(
     if driver.device_uniqueid is None:
         raise HTTPException(status_code=409, detail="Driver has no device identity")
     return driver
+

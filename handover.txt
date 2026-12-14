@@ -1,0 +1,59 @@
+﻿
+AI-Telematics — Session Handover
+
+Project Root: C:\Users\Administrator\Downloads\RAG BASED CHATBOT\Fleet-AI-Chatbot-NEW
+Landing Source: ..\landing page\landing page -> exported to static_landing\
+Server: FastAPI + Uvicorn on 0.0.0.0:3001 (venv\Scripts\python.exe)
+
+1. Completed & Verified in This Session
+
+
+Area	Files / Location	Status & Details
+fuel_intel.py SQL fixes	app\api\fuel_intel.py (lines 59 & 62), static\js\fuel_intel.js	Replaced p.attributes::jsonb with regexp_match + CAST (line 62) and escaped \: in idle_sql (%"ignition"\:true%, line 59) to stop SQLAlchemy :true bind errors. Verified live (CPK COUNT: 25, idle_wasted_l: 715.1, suspicious_thefts: 19, avg_cost_per_km: 38.2).
+python-multipart & Uvicorn	venv	Installed python-multipart inside .\venv\Scripts\python.exe so FastAPI Form/UploadFile routes load cleanly on :3001.
+KHI-5401 & KHI-1740 audit	business.vehicle_registry + public.tc_devices	Confirmed both plates exist in business.vehicle_registry (id=23 -> traccar_device_id=4, id=24 -> traccar_device_id=5) and point to live online trackers (863192057954001, 863192057891740). Do not seed fake rows onto id=4 or id=5, and do not rename rows in public.tc_devices.
+Maintenance audit	app\api\planner.py, app\core\module_guard.py	Verified there is no ML predictive-maintenance model. planner.py runs rule-based PM (trigger_km, trigger_days, trigger_hours, grace_*) + reactive public.tc_events (alarm/fault) triage into vehicle_fault_alerts and 'DTC Diagnostic' work_orders. "Predictive Maintenance" in module_guard.py:16 is only a catalog label.
+Landing info widget & language sync	..\landing page\landing page\components\LandingInfoChat.tsx, app\page.tsx, app\page.css, content\sec_i18n.json, content\urdu_step1.json	Added floating Ask Info product Q&A widget (reads /api/subscription/public-catalog for live PKR floor; clearly labeled "Product info · not live fleet data"). Synced localStorage key fleet_language (matching static\js\i18n.js) with dir="rtl" for ur/ar and fixed 3 × 2 .suite-grid layout.
+Urdu rollout — Step 1	..\landing page\landing page\content\urdu_step1.json, app\page.tsx	Completed & published Urdu translations for Navbar, Hero, Trust strip, Stats, Section 01 (Live Map + sidebar + telemetry), and Section 02 (Fleet Copilot prompts, response, insights).
+Handover doc saved	docs\post_handover_work_2026-12-10.md	Written to disk (UTF-8, no BOM).
+
+
+2. In-Progress / Pending Work
+
+
+Task	Exact State	Next Action
+Urdu rollout — Step 2 (Section 03 Suite Cards + ModuleExplorerModal.tsx)	urdu_step2.json is False (not saved yet; ModuleExplorerModal.tsx and page.tsx not wired yet)	Save urdu_step2.json, wire ModuleExplorerModal.tsx + page.tsx, and run npm run build -> static_landing\.
+Urdu rollout — Step 3 (Sections 04–09)	Not started	Translate Maintenance Workflow 6 steps, Compliance radar/docs, Mobile Driver/Tech cards, Comparison table, Architecture/Security cards, and all 6 FAQs.
+Urdu rollout — Step 4 (PricingBuilder.tsx + LandingInfoChat.tsx)	Not started	Pass lang into PricingBuilder and LandingInfoChat so module titles, payment notices, and chat chips switch to Urdu.
+Resolve plates in fuel_intel.py	Not started	Join business.vehicle_registry via MAX(NULLIF(BTRIM(vr.registration), '')) grouped by traccar_device_id so KHI-5401 / KHI-1740 display instead of raw IMEIs.
+Rename "Predictive Maintenance"	Not started	Update catalog label in app\core\module_guard.py:16 and landing copy to rule-based maintenance / fault triage.
+Read-only GET /planner/triage	Not started	Add explainable morning triage endpoint in app\api\planner.py (overdue PM + repeat vehicle_fault_alerts, split Electrician / GPS vs. Mechanic, No baseline when odometer/plan missing, maint_cost / cost_per_km kept separate).
+
+
+3. Guardrails & Operational Rules
+
+• Never touch demo.manager@a-telematics.com (tenant_id = 1) during testing or schema edits.
+• Never seed demo telemetry/alerts onto traccar_device_id 4 or 5 (KHI-5401, KHI-1740 are live online customer devices). Use Sim-IMEI-* only for synthetic rows.
+• PowerShell encoding rule: Never paste raw Urdu/Arabic/Turkish/em-dash strings or >25-line scripts directly into Windows PowerShell (it scrambles lines or corrupts non-ASCII to ?). Always write .py / .json via UTF-8 WriteAllText or short Base64 blocks.
+• Known fuel_intel.py caveats: est_km floors at 25.0 km when "distance" is missing; fuel_cost falls back to est_km * 0.14 * fuel_price when business.fuel_receipts has no rows; idle_sql estimates 2 min per matching row.
+
+4. Quick Commands (cmd.exe / PowerShell)
+
+cmd
+rem Start backend from venv (kill any stale LISTENING PID on :3001 first)
+netstat -ano | findstr :3001
+venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 3001
+Utilisez le code avec précaution.
+powershell
+# Rebuild landing page and publish to static_landing\
+Push-Location '..\landing page\landing page'
+npm run build; $ok = ($LASTEXITCODE -eq 0)
+Pop-Location
+if (-not $ok) { throw 'Build failed' }
+Remove-Item 'static_landing\*' -Recurse -Force
+Copy-Item '..\landing page\landing page\out\*' 'static_landing\' -Recurse -Force
+Utilisez le code avec précaution.
+Pick where to resume in the next session:
+• Finish Urdu Step 2–4 on the landing page (urdu_step2.json -> PricingBuilder -> LandingInfoChat)
+• Show vehicle_registry.registration in app\api\fuel_intel.py
+• Add read-only GET /planner/triage in app\api\planner.py

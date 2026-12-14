@@ -1,0 +1,68 @@
+﻿
+Complete Engineering Handover: AI-Telematics Platform
+
+This handover summarizes all features built, verified, and deployed during this session across the FastAPI Backend (:3001), Admin Web Portal (static/), Next.js Landing Page (static_landing/), PostgreSQL Database, and Android Driver Mobile App (C:\FleetApp).
+
+1. Architecture & Runtime Environment
+
+• Backend Server: FastAPI + Uvicorn running on 0.0.0.0:3001 (venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 3001).
+• Reverse Proxy: Caddy running on :8000 (must never be stopped or killed when restarting Uvicorn :3001).
+• Database: PostgreSQL (postgresql+asyncpg://...) with schemas public (Traccar GPS tables tc_devices, tc_positions, tc_events) and business (application tables).
+• Frontend Assets:
+	• Admin Portal: static/index.html, static/script.js, static/js/driver_eco_polish.js (v=13), static/js/user_guide_complete.js (v=5), static/js/subscription_guard.js.
+	• Public Landing Page: Next.js source at ..\landing page\landing page\app\page.tsx, built to out and synced to static_landing/.
+
+2. Features Built & Verified in This Session
+
+
+A. 1-Click Driver Coaching Alerts (app/api/coaching.py + static/js/driver_eco_polish.js)
+
+• Backend Router: app/api/coaching.py mounted in app/main.py under /api/analytics/driver/coaching.
+	• POST /api/analytics/driver/coaching/send: Saves the coaching alert to business.driver_coaching_logs, dispatches it directly to the Driver Mobile App's 2-way chat inbox (business.driver_messages with channel='Dispatch', sender='dispatcher'), and logs it in business.alert_notifications (event_type='driver_coaching', title, channels, recipient).
+	• GET /api/analytics/driver/coaching/history: Returns recent coaching alerts filtered by device_id.
+• Frontend Modal (driver_eco_polish.js):
+	• Send Coaching Alert button inside the Individual Vehicle Focus card on the Driver Behavior view.
+	• Auto-generates smart coaching messages based on the driver's real idling minutes (PKR cost), harsh braking count, HOS shift hours (10h limit), or positive Eco-Score recognition.
+	• Displays delivery confirmation and live Recent Coaching History inside the modal.
+
+B. Driver Behavior, Eco-Driving, Fuel & HOS Synchronization (app/services/driver_analytics.py + driver_eco_polish.js)
+
+• Native Single-Driver Telemetry Sync: Wired _compute_gps_driver_metrics directly into _detail_for_device in app/services/driver_analytics.py so /api/analytics/driver/{device_id} returns the exact same real GPS telemetry as the Leaderboard (eco_score, harsh_braking, harsh_acceleration, harsh_cornering, idle_minutes, overspeed).
+• Leaderboard & Search Sync: Clicking any driver/vehicle row in the Leaderboard or selecting a driver in the search box updates Eco Score Engine, 4 Behavior Statistics boxes, Organization Eco/Fuel/HOS card, and Individual Vehicle Focus card consistently.
+
+C. Scoped Test User Account (demo.manager@a-telematics.com) & Seeded Drivers
+
+• Database Table: business.portal_users (email, password_hash, full_name, role, assigned_device_ids, is_active).
+• Session Scoping (app/core/admin_ui.py):
+	• authenticate() supports both .env Super-Admin credentials (role='ADMIN', full fleet) and business.portal_users accounts (role='MANAGER', scoped assigned_device_ids).
+	• ContextVar (get_scoped_device_ids()) filters app/services/live_vehicles.py, app/services/analytics_summary.py, and app/services/driver_analytics.py to the user's assigned 100 active vehicles (id=4 / 863192057954001, id=5 / 863192057891740, + 98 most recently active online devices).
+	• Login response (PortalLoginResponse) returns dynamic name (Demo Fleet Manager) and role (MANAGER), updating the greeting (Good afternoon, Demo), sidebar initials (DF), and role badge (MANAGER).
+• Test Credentials:
+	• Web Portal Scoped Manager (100 Vehicles): demo.manager@a-telematics.com / FleetTest@2026
+	• Driver Mobile App (C:\FleetApp) — Driver 1 (KHI-5401 / 863192057954001): kamran.ali@a-telematics.com / Driver@2026
+	• Driver Mobile App (C:\FleetApp) — Driver 2 (KHI-1740 / 863192057891740): bilal.ahmed@a-telematics.com / Driver@2026
+
+D. Full-Screen Interactive User Guide & Downloadable PDF Manual
+
+• In-App User Guide (static/js/user_guide_complete.js v=5):
+	• Full-width responsive grid layout (#view-user-guide) covering 14 comprehensive module guides across Getting Started, Tracking & Eco-Safety, Workshop & Operations, Fuel, Compliance & AI, and Settings, Billing & Mobile App.
+	• Each guide includes Why It Matters (Business Benefit / ROI), Step-by-Step Workflow, Key Telemetry / Scale, Pro Tip, real-time search filtering, and a 1-click Launch Module → button.
+• Downloadable PDF Manual:
+	• Generated and saved at AI-Telematics_User_Guide_Manual.pdf (project root) and static/AI-Telematics_User_Guide_Manual.pdf (accessible at http://202.141.246).
+
+E. Landing Page & Portal UI Polish
+
+• Landing Page (..\landing page\landing page\app\page.tsx → static_landing/): Added PORTAL LOGIN → button (<button className="nav-demo">) matching BOOK DEMO ↗ identically in Light and Dark modes, routing to /admin.
+• Portal UI Fixes:
+	• Removed duplicate language dropdown on the login screen and linked New to Telematics? Request Access → to /#pricing.
+	• Centered 91 / SYSTEM INTEGRITY inside .health-gauge-ring on the Dashboard.
+	• Cleaned corrupted UTF-8 characters on Fleet Data Management (FDB) tabs, bottom-left FREE PLAN badge, and Settings breadcrumbs (Dashboard › Settings › Overview).
+
+3. Operational Checklist & Recommended Next Steps
+
+• Restarting Backend Safely: Always target only the PID listening on :3001 (netstat -ano | findstr :3001) and restart Uvicorn in hidden background mode—never touch :8000 (Caddy).
+• Potential Next Enhancements:
+	1. Add a Download PDF Manual button directly inside the User Guide header in static/js/user_guide_complete.js linking to /static/AI-Telematics_User_Guide_Manual.pdf.
+	2. Wire Expo Push Notifications (business.driver_push_tokens) inside app/api/coaching.py so coaching alerts also trigger a native lock-screen push notification on the driver's Android phone.
+	3. Seed demo records across Workshop, Maintenance, DVIR Inspections, and Compliance/RTA specifically for KHI-5401 and KHI-1740 for client sales demos.
+This handover is ready to copy or save for your next session. Let me know which of the recommended next steps you'd like to tackle next!

@@ -1,0 +1,12 @@
+{
+  "en": {"native": "English", "english": "English", "dir": "ltr"},
+  "ur": {"native": "اردو", "english": "Urdu", "dir": "rtl"},
+  "ar": {"native": "العربية", "english": "Arabic", "dir": "rtl"},
+  "hi": {"native": "हिन्दी", "english": "Hindi", "dir": "ltr"},
+  "zh": {"native": "简体中文", "english": "Chinese (Simplified)", "dir": "ltr"},
+  "de": {"native": "Deutsch", "english": "German", "dir": "ltr"},
+  "es": {"native": "Español", "english": "Spanish", "dir": "ltr"},
+  "fr": {"native": "Français", "english": "French", "dir": "ltr"},
+  "tr": {"native": "Türkçe", "english": "Turkish", "dir": "ltr"},
+  "id": {"native": "Bahasa Indonesia", "english": "Indonesian", "dir": "ltr"}
+}

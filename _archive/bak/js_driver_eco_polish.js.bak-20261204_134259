@@ -1,0 +1,103 @@
+﻿(function () {
+  let latestRows = [];
+  const hdrs = () => ({ Authorization: "Bearer " + (localStorage.getItem("fleet_token") || "") });
+
+  function cleanMedals() {
+    document.querySelectorAll("#driver-leaderboard-body td:first-child").forEach((td, i) => {
+      const t = td.textContent.trim();
+      if (/[^\x20-\x7E]/.test(t) || t.startsWith("ð")) {
+        const bg = i === 0 ? "#fef3c7;color:#92400e" : i === 1 ? "#e2e8f0;color:#334155" : i === 2 ? "#ffedd5;color:#9a3412" : "rgba(99,102,241,0.1);color:#4f46e5";
+        td.innerHTML = `<span style="padding:2px 8px;border-radius:999px;font-weight:800;font-size:0.75rem;background:${bg};">#${i + 1}</span>`;
+      }
+    });
+  }
+  
+  function syncProfileAndBoxes(sel) {
+    if (!sel) return;
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    setTxt("intel-driver-name", sel.name || "Driver");
+    setTxt("intel-vehicle-name", sel.vehicle || "Unassigned");
+    setTxt("intel-eco-score", sel.score ?? 100);
+    const bar = document.getElementById("intel-score-bar");
+    if (bar) bar.style.width = `${sel.score ?? 100}%`;
+    const brk = Number(sel.brake || 0), idleM = Math.round(Number(sel.idle_minutes || 0));
+    setTxt("stat-braking-total", brk);
+    setTxt("stat-braking-penalized", Math.max(0, brk - 2));
+    setTxt("stat-braking-grace", Math.min(2, brk));
+    setTxt("stat-acceleration", Number(sel.accel || 0));
+    setTxt("stat-cornering", Number(sel.corner || 0));
+    setTxt("stat-idle-penalty", Math.min(20, Math.floor(idleM / 30)));
+    setTxt("stat-idle-mins", `${idleM} min`);
+  }
+
+  function renderEcoFuelHosCards(selectedRow) {
+    const host = document.getElementById("driver-profile-card")?.parentElement;
+    if (!host || !latestRows.length) return;
+    let panel = document.getElementById("eco-fuel-hos-strip");
+    if (!panel) {
+      panel = document.createElement("div");
+      panel.id = "eco-fuel-hos-strip";
+      panel.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:16px;";
+      host.parentElement.insertBefore(panel, host);
+    }
+    const n = latestRows.length;
+    const avgSc = (latestRows.reduce((s, r) => s + Number(r.score || 100), 0) / n).toFixed(1);
+    const totDist = latestRows.reduce((s, r) => s + Number(r.distance_km || 0), 0).toFixed(1);
+    const totFuel = latestRows.reduce((s, r) => s + Number(r.fuel_liters || 0), 0).toFixed(1);
+    const totWaste = latestRows.reduce((s, r) => s + Number(r.idle_cost_pkr || 0), 0);
+    const hosOk = latestRows.filter((r) => r.hos_status === "Compliant").length;
+    const sel = selectedRow || latestRows.find(r => Number(r.distance_km || 0) > 0) || latestRows[0];
+    syncProfileAndBoxes(sel);
+    const hosPct = Math.min(100, Math.round((Number(sel.hos_hours || 0) / 10) * 100));
+    const hosClr = sel.hos_status === "HOS Exceeded" ? "#dc2626" : sel.hos_status === "Near Limit" ? "#d97706" : "#16a34a";
+
+    panel.innerHTML = `
+      <div class="premium-card" style="padding:16px;border-left:4px solid #16a34a;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:0.88rem;text-transform:uppercase;letter-spacing:.4px;">Organization Eco, Fuel &amp; HOS Summary (${n} Vehicles)</strong>
+          <span style="padding:2px 9px;border-radius:999px;background:#dcfce7;color:#166534;font-weight:800;font-size:0.75rem;">Fleet Score: ${avgSc}/100</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:0.82rem;">
+          <div><div style="color:var(--ds-text-muted);">Total Distance / Fuel</div><strong>${Number(totDist).toLocaleString()} km • ${Number(totFuel).toLocaleString()} L</strong></div>
+          <div><div style="color:var(--ds-text-muted);">Idling Waste Cost</div><strong style="color:#dc2626;">${Number(totWaste).toLocaleString()} PKR</strong></div>
+          <div><div style="color:var(--ds-text-muted);">HOS Shift Compliant</div><strong style="color:#16a34a;">${hosOk} / ${n} Vehicles</strong></div>
+        </div>
+      </div>
+      <div class="premium-card" style="padding:16px;border-left:4px solid #2563eb;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:0.88rem;">Selected: ${sel.vehicle} (${sel.name})</strong>
+          <span style="padding:2px 9px;border-radius:999px;background:rgba(37,99,235,0.12);color:#2563eb;font-weight:800;font-size:0.75rem;">${sel.hos_status || "Compliant"}</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:0.82rem;margin-bottom:8px;">
+          <div><div style="color:var(--ds-text-muted);">Fuel Efficiency</div><strong>${sel.fuel_liters || 0} L (${sel.km_per_liter || 0} km/L)</strong></div>
+          <div><div style="color:var(--ds-text-muted);">Idle Waste</div><strong style="color:#d97706;">${sel.idle_minutes || 0}m (${sel.idle_cost_pkr || 0} PKR)</strong></div>
+          <div><div style="color:var(--ds-text-muted);">HOS Shift (10h Max)</div><strong>${sel.hos_hours || 0}h used • ${sel.hos_remaining ?? 10}h left</strong></div>
+        </div>
+        <div style="height:6px;background:rgba(148,163,184,0.22);border-radius:999px;overflow:hidden;"><div style="width:${hosPct}%;height:100%;background:${hosClr};"></div></div>
+      </div>`;
+  }
+  async function syncDriverEcoFuelHos() {
+    if (!localStorage.getItem("fleet_token")) return;
+    cleanMedals();
+    const res = await fetch("/api/analytics/driver/leaderboard?days=30", { headers: hdrs() }).catch(() => null);
+    if (!res || !res.ok) return;
+    latestRows = await res.json();
+    renderEcoFuelHosCards(null);
+    const tbody = document.getElementById("driver-leaderboard-body");
+    if (!tbody) return;
+    tbody.querySelectorAll("tr").forEach((tr, idx) => {
+      const row = latestRows[idx];
+      if (!row) return;
+      tr.addEventListener("click", () => renderEcoFuelHosCards(row));
+      if (!tr.dataset.enriched) {
+        tr.dataset.enriched = "1";
+        const vehTd = tr.children[2];
+        if (vehTd) vehTd.innerHTML += `<div style="font-size:0.72rem;color:#2563eb;margin-top:2px;">${row.distance_km} km • ${row.fuel_liters} L (${row.km_per_liter} km/L) • HOS: ${row.hos_hours}h/10h (${row.hos_status})</div>`;
+      }
+    });
+    cleanMedals();
+  }
+
+  document.addEventListener("click", (e) => { if (e.target.closest('.nav-item[data-view="driver"]')) setTimeout(syncDriverEcoFuelHos, 450); });
+  document.addEventListener("DOMContentLoaded", () => { setTimeout(syncDriverEcoFuelHos, 1400); });
+})();

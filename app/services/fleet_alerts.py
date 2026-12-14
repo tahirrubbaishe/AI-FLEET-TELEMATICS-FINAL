@@ -421,9 +421,15 @@ async def mark_read_event_ids(db: AsyncSession, ids: list[int]) -> tuple[int, in
 async def mark_all_read(db: AsyncSession) -> int:
     """Mark the bell's window read, returning how many rows that newly wrote."""
     until = _now()
-    marked = (await db.execute(MARK_WINDOW_SQL, {
-        "since": until - timedelta(hours=UNREAD_WINDOW_HOURS), "until": until,
-    })).all()
+    from app.core.admin_ui import get_scoped_device_ids
+    _sids = get_scoped_device_ids()
+    if _sids is not None and not _sids:
+        return 0
+    _mq = MARK_WINDOW_SQL if _sids is None else text(MARK_WINDOW_SQL.text.replace("ar.alert_id IS NULL", "ar.alert_id IS NULL AND e.deviceid = ANY(:sids)", 1))
+    _mp = {"since": until - timedelta(hours=UNREAD_WINDOW_HOURS), "until": until}
+    if _sids is not None:
+        _mp["sids"] = list(_sids)
+    marked = (await db.execute(_mq, _mp)).all()
     await db.commit()
     return len(marked)
 
@@ -594,9 +600,15 @@ def alert_row_to_payload(row: Any) -> dict:
 async def unread_count(db: AsyncSession) -> int:
     """Events in the bell window that `business.alert_read` does not hold yet."""
     until = _now()
-    row = (await db.execute(UNREAD_SQL, {
-        "since": until - timedelta(hours=UNREAD_WINDOW_HOURS), "until": until,
-    })).one()
+    from app.core.admin_ui import get_scoped_device_ids
+    _sids = get_scoped_device_ids()
+    if _sids is not None and not _sids:
+        return 0
+    _uq = UNREAD_SQL if _sids is None else text(UNREAD_SQL.text + " AND e.deviceid = ANY(:sids)")
+    _up = {"since": until - timedelta(hours=UNREAD_WINDOW_HOURS), "until": until}
+    if _sids is not None:
+        _up["sids"] = list(_sids)
+    row = (await db.execute(_uq, _up)).one()
     return _count(row.unread)
 
 
@@ -617,7 +629,14 @@ async def list_alerts(
     clauses, joins, filter_params = _scoping_clauses(
         normalise_alert_type(alert_type), severity, _read_filter(is_read)
     )
+    from app.core.admin_ui import get_scoped_device_ids
+    _sids = get_scoped_device_ids()
+    if _sids is not None and not _sids:
+        return {"alerts": [], "total": 0, "unread": 0, "limit": limit, "offset": offset}
     params = dict(filter_params)
+    if _sids is not None:
+        clauses = list(clauses) + ["e.deviceid = ANY(:sids)"]
+        params["sids"] = list(_sids)
     params.update({
         "since": since,
         "until": until,
@@ -663,20 +682,24 @@ async def get_summary(db: AsyncSession) -> dict:
         "since_previous": until - timedelta(days=TREND_DAYS * 2),
         "until": until,
     }
-    aggregate = (await db.execute(SUMMARY_STATEMENT, summary_params)).one()
+    from app.core.admin_ui import get_scoped_device_ids
+    _sids = get_scoped_device_ids()
+    _sc = lambda st: st if _sids is None else text(st.text.replace("< :until", "< :until AND e.deviceid = ANY(:sids)", 1))
+    _sp = lambda d: d if _sids is None else (d | {"sids": list(_sids)})
+    aggregate = (await db.execute(_sc(SUMMARY_STATEMENT), _sp(summary_params))).one()
 
     top_params = FAMILY_PARAMS | {"since": since_current, "until": until,
                                   "limit": TOP_VEHICLES_LIMIT}
-    top_rows = (await db.execute(TOP_VEHICLES_STATEMENT, top_params)).all()
+    top_rows = (await db.execute(_sc(TOP_VEHICLES_STATEMENT), _sp(top_params))).all()
 
-    daily_rows = (await db.execute(DAILY_TREND_SQL, {
+    daily_rows = (await db.execute(_sc(DAILY_TREND_SQL), _sp({
         "since": until - timedelta(days=DAILY_TREND_DAYS), "until": until,
-    })).all()
+    }))).all()
 
-    by_type_rows = (await db.execute(BY_TYPE_SQL, {
+    by_type_rows = (await db.execute(_sc(BY_TYPE_SQL), _sp({
         "since": until - timedelta(hours=UNREAD_WINDOW_HOURS), "until": until,
         "alarm_pattern": ALARM_PATTERN,
-    })).all()
+    }))).all()
     by_type = by_type_counts(by_type_rows)
 
     behavior = {

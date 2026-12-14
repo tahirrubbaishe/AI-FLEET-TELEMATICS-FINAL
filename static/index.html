@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI-Telematics | Premium AI Telematics</title>
     <link rel="stylesheet" href="/static/style.css?v=8.3">
-    <link rel="stylesheet" href="/static/design-system.css?v=3.1">
+    <link rel="stylesheet" href="/static/design-system.css?v=5?v=3.1">
     <link rel="stylesheet" href="/static/phase2-polish.css?v=2.3">
     <link rel="stylesheet" href="/static/vin.css?v=8.1">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,6 +20,14 @@
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+<style>#ge-map .leaflet-control-zoom,#replay-map .leaflet-control-zoom{border:1px solid #e2e8f0!important;border-radius:10px!important;overflow:hidden;box-shadow:0 4px 12px rgba(15,23,42,0.12)!important}#ge-map .leaflet-control-zoom a,#replay-map .leaflet-control-zoom a{background:#fff!important;color:#1e293b!important;width:30px!important;height:30px!important;line-height:30px!important;font-weight:700!important;border-bottom:1px solid #f1f5f9!important}#ge-map .leaflet-control-zoom a:hover,#replay-map .leaflet-control-zoom a:hover{background:#f8fafc!important;color:#2563eb!important}</style>
+<style>.sidebar .logo, .sidebar .logo * { background: transparent !important; -webkit-text-fill-color: var(--ds-text, #0f172a) !important; color: var(--ds-text, #0f172a) !important; } .sidebar .logo-icon { background: #2563eb !important; color: #fff !important; -webkit-text-fill-color: #fff !important; }</style>
+<style>#view-user-guide { width: 100% !important; max-width: none !important; } #view-user-guide .ds-guide-layout { display: grid !important; grid-template-columns: 245px 1fr !important; width: 100% !important; max-width: none !important; } #view-user-guide .ds-guide-content, #guide-content-area { width: 100% !important; max-width: none !important; padding: 24px 32px !important; box-sizing: border-box !important; }</style>
+<style>.sidebar-footer span, .sidebar-footer .badge, #sub-plan-badge { max-width: 132px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: middle; }</style>
+<style>.health-gauge-ring { position: relative !important; width: 132px !important; height: 132px !important; margin: 0 auto !important; } .health-gauge-ring svg { width: 100% !important; height: 100% !important; display: block !important; } .health-score-center { position: absolute !important; inset: 0 !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; padding: 0 18px !important; text-align: center !important; pointer-events: none !important; } .health-score-center .score-num { font-size: 1.65rem !important; font-weight: 800 !important; line-height: 1.05 !important; } .health-score-center .score-label { font-size: 0.56rem !important; line-height: 1.15 !important; letter-spacing: 0.4px !important; max-width: 74px !important; margin-top: 3px !important; white-space: normal !important; }</style>
+<link rel="stylesheet" href="/static/css/chat_polish.css?v=2">
+<link rel="stylesheet" href="/static/css/login_polish.css?v=12">
+<link rel="stylesheet" href="/static/css/app_responsive.css?v=1">
 </head>
 <body>
     <!-- Background Design -->
@@ -35,7 +43,45 @@
                 <div class="mesh-gradient"></div>
             </div>
             
-            <div class="glass-login-card">
+                        <img src="/static/login_fleet_hero.png" alt="" aria-hidden="true" class="login-hero-art">
+            <aside class="login-showcase" aria-label="Fleet platform overview">
+                <div>
+                    <div class="showcase-brand">
+                        <div class="showcase-brand-left">
+                            <div id="login-fleet-lottie" class="showcase-lottie" aria-hidden="true"></div>
+                            <div>
+                                <div class="showcase-brand-name">AI-Telematics</div>
+                                <div class="showcase-brand-sub" data-i18n="login_brand_sub">Fleet Operations Platform</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="showcase-copy">
+                        <h1><span data-i18n="login_hero_a" style="display:inline;color:inherit;font-size:inherit;font-weight:inherit;">Smarter Fleet Management</span><span data-i18n="login_hero_b">with AI-Powered Insights</span></h1>
+                        <p data-i18n="login_hero_sub">Track routes, fuel behavior, maintenance, and live alerts in one workspace.</p>
+                    </div>
+                </div>
+
+                <div class="showcase-pillars">
+                    <div class="showcase-pillar">
+                        <span class="pillar-ico pillar-blue"><i data-lucide="activity"></i></span>
+                        <span data-i18n="login_pillar_1">Ask Your Fleet</span>
+                    </div>
+                    <div class="showcase-pillar">
+                        <span class="pillar-ico pillar-green"><i data-lucide="fuel"></i></span>
+                        <span data-i18n="login_pillar_2">Fuel &amp; Idling</span>
+                    </div>
+                    <div class="showcase-pillar">
+                        <span class="pillar-ico pillar-purple"><i data-lucide="wrench"></i></span>
+                        <span data-i18n="login_pillar_3">Maintenance</span>
+                    </div>
+                    <div class="showcase-pillar">
+                        <span class="pillar-ico pillar-amber"><i data-lucide="shield-alert"></i></span>
+                        <span data-i18n="login_pillar_4">Expiry &amp; Safety</span>
+                    </div>
+                </div>
+            </aside>
+
+            <div class="auth-stage"><div class="glass-login-card">
                 <!-- Card Header & Language Selector -->
                 <div class="card-top-bar">
                     <div class="brand-badge">
@@ -43,7 +89,7 @@
                             <i data-lucide="cpu" class="brand-icon"></i>
                         </div>
                     </div>
-                    <div class="lang-selector-wrapper">
+                    <div class="lang-selector-wrapper" style="display:none;">
                         <div class="lang-select-container">
                             <i data-lucide="globe" class="lang-icon"></i>
                             <select id="ui-lang-select" class="lang-dropdown" aria-label="Select Language">
@@ -53,7 +99,8 @@
                     </div>
                 </div>
 
-                <div class="brand-header">
+                <div id="language-switcher" style="margin-bottom:12px; display:flex; justify-content:flex-end;"></div>
+            <div class="brand-header">
                     <h2 class="login-title" data-i18n="login_title">AI - Telemetrix</h2>
                     <p class="login-subtitle" data-i18n="login_subtitle">AI-powered Fleet Intelligence Platform</p>
                 </div>
@@ -82,7 +129,7 @@
                         </div>
                         <div class="input-inner">
                             <i data-lucide="lock" class="input-icon"></i>
-                            <input type="password" id="password" class="input-field" placeholder="••••••••" required data-i18n-placeholder="label_password" autocomplete="current-password">
+                            <input type="password" id="password" class="input-field" placeholder="Enter security key" required data-i18n-placeholder="label_password" autocomplete="current-password">
                             <button type="button" id="toggle-password-btn" class="toggle-password-btn" aria-label="Toggle password visibility" title="Show/Hide Password">
                                 <i data-lucide="eye" id="password-toggle-icon"></i>
                             </button>
@@ -98,10 +145,12 @@
                         <i data-lucide="arrow-right" class="btn-icon"></i>
                     </button>
                     
-                    <p id="toggle-text" class="toggle-auth-text" data-i18n="new_to">
-                        New to Telemetrix? <a href="#" id="toggle-auth" class="auth-link" data-i18n="req_access">Request Access</a>
+                    <p id="toggle-text" class="toggle-auth-text">
+                        <span data-i18n="new_to">New to Telemetrix?</span> <a href="#" id="toggle-auth" class="auth-link" data-i18n="req_access" style="display:inline;color:#2563eb;font-weight:700;margin-left:4px;">Request Access</a>
                     </p>
                 </form>
+                <div class="auth-footer-meta"><span><i data-lucide="lock"></i> <span data-i18n="login_scoped">Scoped tenant access</span></span><span>AI-Telematics</span></div>
+            </div>
             </div>
         </div>
     </div>
@@ -114,9 +163,9 @@
                 <button id="toggle-sidebar" class="sidebar-toggle">
                     <i data-lucide="chevron-left"></i>
                 </button>
-                <div class="logo">
+                <div class="logo" style="background:transparent !important;">
                     <div class="logo-icon"><i data-lucide="zap"></i></div>
-                    <h1>AI-Telematics</h1>
+                    <h1 style="background:none !important;-webkit-text-fill-color:currentColor !important;color:inherit !important;">AI-Telematics</h1>
                 </div>
                 
                 <nav class="nav-menu">
@@ -168,9 +217,10 @@
                         <i data-lucide="building-2"></i>
                         <span>Workshop</span>
                     </a>
-                    <a href="#" class="nav-item" data-view="project-timeline" data-i18n="nav_timeline">
-                        <i data-lucide="git-branch"></i>
-                        <span>Project Timeline</span>
+                    <a href="#" class="nav-item" data-view="geofence-eta" data-i18n="nav_geofence_eta"><i data-lucide="map-pin"></i><span>ETA &amp; Polygons</span></a>
+                    <a href="#" class="nav-item" data-view="rta" data-i18n="nav_rta">
+                        <i data-lucide="shield-check"></i>
+                        <span>Compliance & Tolls</span>
                     </a>
 
                 </nav>
@@ -192,13 +242,13 @@
                         <div class="user-info">
                             <span class="user-name" id="user-name-display">Ali Farhan</span>
                             <span id="role-display" style="display: block; font-size: 0.65rem; color: var(--brand-success); font-weight: 800; display: flex; align-items: center; gap: 8px;">
-                                <span id="role-text">ADMIN</span>
+                                <span id="role-text">ADMIN</span> <span id="saas-plan-badge" style="display:inline-block;margin-top:3px;padding:2px 7px;border-radius:999px;font-size:0.6rem;font-weight:800;background:#2563eb;color:#fff;cursor:pointer;white-space:nowrap;">FREE PLAN</span>
                                 <button id="admin-sync-btn" title="Force Cloud Sync" style="display:none; background:none; border:none; color:inherit; cursor:pointer; opacity:0.3; transition: opacity 0.3s; padding:0;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.3">
                                     <i data-lucide="cloud-lightning" style="width:12px;"></i>
                                 </button>
                             </span>
                             <button id="logout-btn" class="logout-link">
-                                <i data-lucide="log-out"></i> Sign Out
+                                <i data-lucide="log-out"></i> <span data-i18n="app_logout">Sign Out</span>
                             </button>
                         </div>
                     </div>
@@ -210,8 +260,8 @@
                 <header class="top-header">
                     <div class="header-main greeting-block">
                         <div class="greeting-text">
-                            <h1 id="greeting-title" class="greeting-title">Good morning 👋</h1>
-                            <p class="greeting-sub">Here's what's happening with your fleet today.</p>
+                            <h1 id="greeting-title" class="greeting-title">Good morning ÃƒÂ°Ã…Â¸Ã¢â‚¬ËœÃ¢â‚¬Â¹</h1>
+                            <p class="greeting-sub" data-i18n="greeting_sub">Here's what's happening with your fleet today.</p>
                         </div>
                     </div>
                     <div class="header-actions" style="display:flex; gap:10px; align-items:center; position:relative;">
@@ -234,7 +284,7 @@
                             <!-- Card 1: Vehicles -->
                             <div class="dash-v2-kpi-card premium" id="kpi-card-vehicles" onclick="toggleKpiExpansion('vehicles')">
                                 <div class="kpi-main-interactive">
-                                    <div class="kpi-visual-box" id="fleet-lottie" style="width:100%;height:100%;"></div>
+                                    <div class="kpi-cute-icon" style="flex:0 0 156px;width:156px;height:104px;border-radius:22px;background:linear-gradient(135deg,#eff6ff,#dbeafe);border:1px solid #bfdbfe;display:flex;align-items:center;justify-content:center;"><svg viewBox="0 0 120 76" width="136" height="86" aria-hidden="true"><circle cx="96" cy="18" r="9" fill="#fde68a"/><rect x="8" y="62" width="104" height="6" rx="3" fill="#93c5fd"/><rect x="18" y="24" width="54" height="34" rx="9" fill="#3b82f6"/><path d="M72 32h16l11 11v15H72z" fill="#60a5fa"/><rect x="76" y="36" width="12" height="9" rx="2.5" fill="#eff6ff"/><circle cx="38" cy="40" r="2.4" fill="#fff"/><circle cx="52" cy="40" r="2.4" fill="#fff"/><path d="M41 46q4 3.5 8 0" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="35" cy="60" r="8.5" fill="#1e3a8a"/><circle cx="35" cy="60" r="3.5" fill="#fff"/><circle cx="84" cy="60" r="8.5" fill="#1e3a8a"/><circle cx="84" cy="60" r="3.5" fill="#fff"/></svg></div>
                                     <div class="kpi-content-box">
                                         <span class="kpi-label-top">Total Fleet Size</span>
                                         <h2 class="main-val" id="kpi-total-v2">
@@ -274,7 +324,7 @@
                                     <div class="kpi-spark-container">
                                         <canvas id="kpiTripsSparkline"></canvas>
                                     </div>
-                                    <div class="kpi-visual-box" id="ops-lottie" style="width:100%;height:100%; opacity:0.6;"></div>
+                                    <div class="kpi-cute-icon" style="flex:0 0 156px;width:156px;height:104px;border-radius:22px;background:linear-gradient(135deg,#ecfdf5,#d1fae5);border:1px solid #a7f3d0;display:flex;align-items:center;justify-content:center;"><svg viewBox="0 0 120 76" width="136" height="86" aria-hidden="true"><rect x="10" y="14" width="100" height="52" rx="14" fill="#a7f3d0"/><path d="M10 56q26-18 52-4t48-10v24H10z" fill="#6ee7b7"/><path d="M26 54c8-20 44-4 58-24" fill="none" stroke="#059669" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="6 6"/><circle cx="26" cy="54" r="6" fill="#10b981" stroke="#fff" stroke-width="2.2"/><path d="M86 15a10 10 0 0 0-10 10c0 8 10 16 10 16s10-8 10-16a10 10 0 0 0-10-10z" fill="#047857"/><circle cx="86" cy="25" r="3.6" fill="#fff"/></svg></div>
                                     <div class="kpi-content-box">
                                         <span class="kpi-label-top">Total Operations</span>
                                         <h2 class="main-val" id="kpi-trips-total-v2">0</h2>
@@ -291,7 +341,7 @@
                                             <div class="exp-val c-green" id="kpi-trips-completed">0</div>
                                         </div>
                                         <div class="expansion-stat-row">
-                                            <div class="exp-label">Total Distance</div>
+                                            <div class="exp-label">Cumulative Fleet Distance</div>
                                             <div class="exp-val" id="kpi-total-distance-v2">0 <small>km</small></div>
                                         </div>
                                     </div>
@@ -301,9 +351,9 @@
                             <!-- Card 3: Alerts -->
                             <div class="dash-v2-kpi-card premium" id="kpi-card-alerts" onclick="switchView('alerts')">
                                 <div class="kpi-main-interactive">
-                                    <div class="kpi-visual-box" id="alerts-lottie" style="width:100%;height:100%;"></div>
+                                    <div class="kpi-cute-icon" style="flex:0 0 156px;width:156px;height:104px;border-radius:22px;background:linear-gradient(135deg,#fff1f2,#ffe4e6);border:1px solid #fecdd3;display:flex;align-items:center;justify-content:center;"><svg viewBox="0 0 120 76" width="136" height="86" aria-hidden="true"><circle cx="24" cy="24" r="4" fill="#fda4af"/><circle cx="96" cy="22" r="5" fill="#fda4af"/><circle cx="92" cy="56" r="3.5" fill="#fda4af"/><path d="M60 9 34 19v18c0 16 11 27 26 32 15-5 26-16 26-32V19L60 9z" fill="#f43f5e"/><path d="M60 16 40 24v13c0 12 8.5 20.5 20 24.5 11.5-4 20-12.5 20-24.5V24L60 16z" fill="#fb7185"/><circle cx="53" cy="36" r="2.8" fill="#fff"/><circle cx="67" cy="36" r="2.8" fill="#fff"/><circle cx="47" cy="41" r="2.4" fill="#fecdd3"/><circle cx="73" cy="41" r="2.4" fill="#fecdd3"/><path d="M55 44q5 4 10 0" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg></div>
                                     <div class="kpi-content-box">
-                                        <span class="kpi-label-top">Active Security Alerts</span>
+                                        <span class="kpi-label-top">Unread Alerts</span>
                                         <h2 class="main-val" id="kpi-alerts-count-v2">0</h2>
                                     </div>
                                 </div>
@@ -323,7 +373,7 @@
                         <div class="dash-v2-overview-section">
                             <div class="dash-v2-donut-card">
                                 <div class="dash-v2-card-header">
-                                    <h2 style="font-family:'Space Grotesk';">Fleet Connectivity</h2>
+                                    <h2 style="font-family:'Space Grotesk';" data-i18n="fleet_connectivity">Fleet Connectivity</h2>
                                     <div class="stats-badge primary">Live Network Status</div>
                                 </div>
                                 <div class="donut-visual-container">
@@ -357,7 +407,7 @@
 
                             <div class="dash-v2-insights-card">
                                 <div class="dash-v2-card-header">
-                                    <h2 style="font-family:'Space Grotesk';">Operational Analytics</h2>
+                                    <h2 style="font-family:'Space Grotesk';" data-i18n="operational_analytics">Operational Analytics</h2>
                                 </div>
                                 <div class="insights-list" style="margin-top:20px; display:flex; flex-direction:column; gap:32px;">
                                     <div class="insight-item" style="display:flex; flex-direction:column; gap:8px;">
@@ -406,10 +456,10 @@
                                 </div>
                             </div>
 
-                            <div class="activity-timeline-widget" style="cursor:pointer;" onclick="switchView('project-timeline')">
+                            <div class="activity-timeline-widget">
                                 <div class="widget-title-row">
-                                    <h3 class="widget-title">Activity Timeline</h3>
-                                    <span class="stats-badge primary" id="timeline-event-count">Live Feed</span>
+                                    <h3 class="widget-title">Vehicles Needing Attention</h3>
+                                    <span class="stats-badge primary" id="timeline-event-count">0 Vehicles</span>
                                 </div>
                                 <div class="timeline-feed-refined" id="dashboard-activity-feed">
                                     <!-- Dynamic Feed -->
@@ -484,17 +534,17 @@
                             <button onclick="switchView('analytics')" style="padding:6px 14px; border-radius:8px; border:1px solid #dbe3ee; background:#fff; color:#64748b; font-size:0.78rem; cursor:pointer; font-weight:600; transition:0.15s;" onmouseover="this.style.background='#f0f4ff'" onmouseout="this.style.background='#fff'">&#8592; Back to Dashboard</button>
                         </div>
 
-                        <!-- â”€â”€ Header Row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+                        <!-- ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ Header Row ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ -->
                         <div class="module-header-row" style="align-items:flex-start; gap:16px; flex-wrap:wrap;">
                             <div>
-                                <h2 class="section-title" style="margin:0;">Vehicle Intelligence</h2>
+                                <h2 class="section-title" style="margin:0;" data-i18n="vehicle_intel_title">Vehicle Intelligence</h2>
                                 <p style="color:var(--text-dim); font-size:0.82rem; margin:4px 0 0;">
                                     Select any vehicle from the map or asset matrix to load its profile.
                                 </p>
                             </div>
                             <div class="vin-lookup-container" style="flex:1; min-width:280px;">
                                 <i data-lucide="search"></i>
-                                <input type="text" id="vin-search" placeholder="Search by VIN or vehicle nameâ€¦">
+                                <input type="text" id="vin-search" placeholder="Search by VIN or vehicle name...">
                                 <button class="glass-btn primary-glow" onclick="vinSearchAnalyze()">Analyze VIN</button>
                                 <button class="glass-btn" onclick="triggerManualVinEntry()"
                                     style="border:1px solid var(--brand-primary); color:var(--brand-primary);">
@@ -503,17 +553,17 @@
                             </div>
                         </div>
 
-                        <!-- â”€â”€ Amber Incomplete Banner â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+                        <!-- ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ Amber Incomplete Banner ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ -->
                         <div id="intel-amber-banner" class="vin-warning-banner vin-hidden"
                             onclick="triggerManualVinEntry()" style="margin-top:16px; margin-bottom:0;">
-                            <span class="vin-warning-icon">âš ï¸</span>
+                            <span class="vin-warning-icon">ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â</span>
                             <span class="vin-warning-text">
-                                <strong>Vehicle Profile Incomplete</strong> â€” No VIN detected.
+                                <strong>Vehicle Profile Incomplete</strong> -Ãƒâ€šÃ‚Â No VIN detected.
                                 Click here to manually enter the VIN and activate intelligence enrichment.
                             </span>
                         </div>
 
-                        <!-- â”€â”€ Intelligence Dashboard (Default State) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+                        <!-- ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ Intelligence Dashboard (Default State) ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ -->
                         <div id="intel-no-selection" style="margin-top:24px;">
                             <div class="section-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
                                 <h3 style="font-size: 1.1rem; display:flex; align-items:center; gap:8px;">
@@ -532,7 +582,7 @@
                             </div>
                         </div>
 
-                        <!-- â”€â”€ Main Intel Grid (hidden until vehicle selected) â”€ -->
+                        <!-- ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ Main Intel Grid (hidden until vehicle selected) ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ -->
                         <div id="intel-main-grid" style="display:none;">
 
                             <!-- Navigation & Breadcrumbs -->
@@ -559,9 +609,9 @@
                                             <i data-lucide="truck" style="width: 32px; height: 32px; color: var(--brand-primary); opacity: 1;"></i>
                                         </div>
                                         <div class="profile-title">
-                                            <h3 id="intel-v-name" style="font-size: 1.5rem; margin-bottom: 4px;">â€”</h3>
+                                            <h3 id="intel-v-name" style="font-size: 1.5rem; margin-bottom: 4px;">-Ãƒâ€šÃ‚Â</h3>
                                             <div style="display:flex; align-items:center; gap:8px;">
-                                                <code id="intel-v-vin" style="font-size:0.9rem; color:var(--text-secondary); opacity: 0.8;">â€”</code>
+                                                <code id="intel-v-vin" style="font-size:0.9rem; color:var(--text-secondary); opacity: 0.8;">-Ãƒâ€šÃ‚Â</code>
                                                 <span id="intel-vin-badge" class="stats-badge success" style="display:none;">Verified</span>
                                             </div>
                                         </div>
@@ -571,25 +621,25 @@
                                     <div class="profile-details-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px;">
                                         <div class="detail-item">
                                             <span style="font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase;">Make</span>
-                                            <strong id="intel-make" style="display: block; font-size: 1.1rem;">â€”</strong>
+                                            <strong id="intel-make" style="display: block; font-size: 1.1rem;">-Ãƒâ€šÃ‚Â</strong>
                                         </div>
                                         <div class="detail-item">
                                             <span style="font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase;">Model</span>
-                                            <strong id="intel-model" style="display: block; font-size: 1.1rem;">â€”</strong>
+                                            <strong id="intel-model" style="display: block; font-size: 1.1rem;">-Ãƒâ€šÃ‚Â</strong>
                                         </div>
                                         <div class="detail-item">
                                             <span style="font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase;">Year</span>
-                                            <strong id="intel-year" style="display: block; font-size: 1.1rem;">â€”</strong>
+                                            <strong id="intel-year" style="display: block; font-size: 1.1rem;">-Ãƒâ€šÃ‚Â</strong>
                                         </div>
                                         <div class="detail-item">
                                             <span style="font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase;">Engine</span>
-                                            <strong id="intel-engine" style="display: block; font-size: 1.1rem;">â€”</strong>
+                                            <strong id="intel-engine" style="display: block; font-size: 1.1rem;">-Ãƒâ€šÃ‚Â</strong>
                                         </div>
                                     </div>
                                     
                                     <div style="margin-top:24px; padding-top:16px; border-top:1px solid var(--border-light); display:flex; justify-content:space-between; align-items:center;">
                                         <span style="color:var(--text-dim); font-size:0.85rem;">Lifecycle Odometer</span>
-                                        <strong id="intel-odometer" style="font-size:1.2rem; color:var(--brand-primary); font-family: 'Space Grotesk';">â€” km</strong>
+                                        <strong id="intel-odometer" style="font-size:1.2rem; color:var(--brand-primary); font-family: 'Space Grotesk';">-Ãƒâ€šÃ‚Â km</strong>
                                     </div>
 
                                     <div style="margin-top:24px; display:flex; gap:12px;">
@@ -631,7 +681,7 @@
                                         <div class="input-wrapper" style="margin-bottom: 0;">
                                             <label style="font-size: 0.65rem; color: var(--text-muted);">Calibration Status</label>
                                             <div style="margin-top: 8px;">
-                                                <span id="intel-profile-status" class="stats-badge" style="opacity: 0.6;">â³ Pending Sync</span>
+                                                <span id="intel-profile-status" class="stats-badge" style="opacity: 0.6;">ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚ÂÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³ Pending Sync</span>
                                             </div>
                                         </div>
                                     </div>
@@ -645,34 +695,42 @@
 
                             </div>
 
-                            <!-- ROW 3: Maintenance & Safety Patterns -->
+                            <!-- ROW 3: Connected Cross-Module Operations (Planner, Workshop, TCO, Safety & Inspections) -->
                             <div class="intel-grid" style="margin-top:24px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
-                                <div class="premium-card lifecycle-card">
-                                     <div class="chart-header">
-                                        <h3 class="chart-title">Asset Lifecycle & Residual Value</h3>
-                                    </div>
-                                    <div id="intel-depr-no-data" style="display:flex; align-items:center; justify-content:center; height:240px; color:var(--text-dim);">
-                                        Data visualization pending synchronization.
-                                    </div>
-                                    <div class="chart-container" style="height:240px; display:none;" id="intel-depr-chart-wrap">
-                                        <canvas id="lifecycleChart"></canvas>
-                                    </div>
-                                </div>
-                                
                                 <div class="premium-card">
-                                    <div class="chart-header">
-                                        <h3 class="chart-title">Fleet Data (FDB)</h3>
+                                    <div class="chart-header" style="display:flex; justify-content:space-between; align-items:center;">
+                                        <h3 class="chart-title">Connected Maintenance, Workshop &amp; TCO</h3>
+                                        <span id="vi-plan-health-badge" class="stats-badge primary">Checking...</span>
                                     </div>
-                                    <div style="padding: 20px; display: flex; flex-direction: column; gap: 12px;">
-                                        <div style="background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.1); border-radius: 12px; padding: 16px;">
-                                            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--brand-success); font-weight: 800;">Benchmark</div>
-                                            <div style="font-size: 1.2rem; font-weight: 700; margin-top: 4px;" id="next-service-val">No data</div>
-                                        </div>
-                                        <div style="background: rgba(245, 158, 11, 0.05); border: 1px solid rgba(245, 158, 11, 0.1); border-radius: 12px; padding: 16px;">
-                                            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--brand-warning); font-weight: 800;">Daily Average</div>
-                                            <div style="font-size: 1.2rem; font-weight: 700; margin-top: 4px;" id="brake-life-val">No data</div>
-                                        </div>
+                                    <div id="vi-ops-summary" style="padding:14px 0; display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:0.82rem;">
+                                        <div style="padding:10px; border-radius:10px; background:rgba(99,102,241,0.06);"><div style="font-size:0.7rem; color:var(--text-dim);">MAINTENANCE PLAN</div><strong id="vi-plan-name">--</strong></div>
+                                        <div style="padding:10px; border-radius:10px; background:rgba(16,185,129,0.06);"><div style="font-size:0.7rem; color:var(--text-dim);">ENGINE HOURS</div><strong id="vi-eng-hrs">-- hrs</strong></div>
+                                        <div style="padding:10px; border-radius:10px; background:rgba(245,158,11,0.06);"><div style="font-size:0.7rem; color:var(--text-dim);">WORK ORDERS (OPEN / DONE)</div><strong id="vi-wo-counts">--</strong></div>
+                                        <div style="padding:10px; border-radius:10px; background:rgba(239,68,68,0.06);"><div style="font-size:0.7rem; color:var(--text-dim);">TOTAL SPEND &amp; COST/KM</div><strong id="vi-tco-cost">--</strong></div>
+                                        <div style="padding:10px; border-radius:10px; background:rgba(148,163,184,0.08);"><div style="font-size:0.7rem; color:var(--text-dim);">OPEN DTC FAULTS</div><strong id="vi-dtc-count">0</strong></div>
+                                        <div style="padding:10px; border-radius:10px; background:rgba(148,163,184,0.08);"><div style="font-size:0.7rem; color:var(--text-dim);">LATEST INSPECTION / DVIR</div><strong id="vi-last-insp">--</strong></div>
                                     </div>
+                                    <div style="display:flex; gap:8px; flex-wrap:wrap; border-top:1px solid var(--border-light); padding-top:12px;">
+                                        <button class="glass-btn" onclick="switchView('planner')" style="font-size:0.75rem; padding:6px 12px;">Planner &amp; Rules &rarr;</button>
+                                        <button class="glass-btn" onclick="switchView('workshop')" style="font-size:0.75rem; padding:6px 12px;">Workshop &rarr;</button>
+                                        <button class="glass-btn" onclick="switchView('inspections')" style="font-size:0.75rem; padding:6px 12px;">Inspections &rarr;</button>
+                                    </div>
+                                    <div id="intel-depr-no-data" style="display:none;"></div><div id="intel-depr-chart-wrap" style="display:none;"><canvas id="lifecycleChart"></canvas></div>
+                                </div>
+
+                                <div class="premium-card">
+                                    <div class="chart-header" style="display:flex; justify-content:space-between; align-items:center;">
+                                        <h3 class="chart-title">Driver &amp; 30-Day ECO Safety Profile</h3>
+                                        <span id="vi-safety-tier-badge" class="stats-badge success">--</span>
+                                    </div>
+                                    <div style="padding:14px 0; display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:0.82rem;">
+                                        <div style="padding:10px; border-radius:10px; background:rgba(59,130,246,0.06);"><div style="font-size:0.7rem; color:var(--text-dim);">ASSIGNED DRIVER</div><strong id="vi-driver-name">Unassigned</strong></div>
+                                        <div style="padding:10px; border-radius:10px; background:rgba(16,185,129,0.06);"><div style="font-size:0.7rem; color:var(--text-dim);">30-DAY SAFETY SCORE</div><strong id="vi-safety-score">-- / 100</strong></div>
+                                        <div style="padding:10px; border-radius:10px; background:rgba(239,68,68,0.06);"><div style="font-size:0.7rem; color:var(--text-dim);">OVERSPEED / HARSH BRAKE</div><strong id="vi-os-hb">0 / 0</strong></div>
+                                        <div style="padding:10px; border-radius:10px; background:rgba(245,158,11,0.06);"><div style="font-size:0.7rem; color:var(--text-dim);">RAPID ACCEL / CORNERING</div><strong id="vi-ha-hc">0 / 0</strong></div>
+                                    </div>
+                                    <div id="vi-coaching-tip" style="padding:10px 12px; border-radius:10px; background:rgba(16,185,129,0.08); color:#047857; font-size:0.78rem; font-weight:600;">Select a vehicle to view live driver safety &amp; ECO telemetry.</div>
+                                    <span id="next-service-val" style="display:none;"></span><span id="brake-life-val" style="display:none;"></span>
                                 </div>
                             </div>
 
@@ -689,7 +747,7 @@
                                         </div>
                                         <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; background: var(--bg-card); border-radius: 10px;">
                                             <span style="font-size: 0.85rem;">Towing Detection</span>
-                                            <span class="stats-badge" id="intel-towing-status" style="opacity: 0.5;">Inactive</span>
+                                            <span class="stats-badge" id="intel-towing-status" style="opacity: 0.5;" data-i18n="opt_inactive">Inactive</span>
                                         </div>
                                     </div>
                                 </div>
@@ -721,6 +779,7 @@
                                     <button class="segment-btn active" id="fuel-scope-org" onclick="switchFuelScope('org')">Organization Level</button>
                                     <button class="segment-btn" id="fuel-scope-vehicle" onclick="switchFuelScope('vehicle')">Vehicle Level</button>
                                 </div>
+
                                 <div id="fuel-vehicle-selector-wrap" style="display:none; transition: all 0.3s ease; position:relative;">
                                     <input type="text" id="fuel-vehicle-search" placeholder="Search any vehicle..." oninput="searchFuelVehicle(this.value)" onfocus="searchFuelVehicle(this.value)" style="padding:8px 12px; border-radius:8px; border:1px solid var(--fleet-border); background:var(--fleet-card-bg); color:var(--fleet-text); font-size:13px; width:260px;">
                                     <div id="fuel-search-results" style="display:none; position:absolute; top:100%; left:0; right:0; background:#fff; border:1px solid #e2e8f0; border-radius:8px; max-height:300px; overflow-y:auto; z-index:999; box-shadow:0 8px 24px rgba(0,0,0,0.12);"></div>
@@ -742,6 +801,28 @@
                         </div>
 
                         <!-- Executive Summary Cards -->
+                        <!-- PHASE 6: FLEET TCO, COST-PER-KM & DOWNTIME ANALYTICS -->
+                            <div class="premium-card" style="padding:22px; margin-bottom:22px; width:100%; box-sizing:border-box;">
+                                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+                                    <div>
+                                        <h3 class="section-title" style="margin:0;">Vehicle Total Cost of Ownership (TCO) &amp; Cost-Per-KM</h3>
+                                        <p style="margin:4px 0 0; font-size:0.78rem; color:#64748b;">Combined Workshop Spend, Odometer KM, Idle Waste &amp; Downtime Hours</p>
+                                    </div>
+                                    <button class="glass-btn primary" onclick="loadFleetTcoAnalytics()" style="font-size:0.78rem; padding:6px 14px;">Refresh TCO</button>
+                                </div>
+                                <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:18px;">
+                                    <div class="premium-card" style="padding:14px; text-align:center;"><div style="font-size:0.68rem; color:#64748b; font-weight:600;">TOTAL MAINT. SPEND</div><div id="tco-total-spend" style="font-size:1.35rem; font-weight:800; color:#6366f1; margin-top:4px;">--</div></div>
+                                    <div class="premium-card" style="padding:14px; text-align:center;"><div style="font-size:0.68rem; color:#64748b; font-weight:600;">AVG COST / KM</div><div id="tco-avg-cpk" style="font-size:1.35rem; font-weight:800; color:#10b981; margin-top:4px;">--</div></div>
+                                    <div class="premium-card" style="padding:14px; text-align:center;"><div style="font-size:0.68rem; color:#64748b; font-weight:600;">WORKSHOP DOWNTIME</div><div id="tco-downtime" style="font-size:1.35rem; font-weight:800; color:#f59e0b; margin-top:4px;">--</div></div>
+                                    <div class="premium-card" style="padding:14px; text-align:center;"><div style="font-size:0.68rem; color:#64748b; font-weight:600;">IDLE / COST OUTLIERS</div><div id="tco-outliers" style="font-size:1.35rem; font-weight:800; color:#ef4444; margin-top:4px;">--</div></div>
+                                </div>
+                                <div style="overflow-x:auto;">
+                                    <table class="premium-table" style="width:100%;">
+                                        <thead><tr><th>Vehicle</th><th>Odometer (KM)</th><th>Engine Hrs</th><th>Work Orders</th><th>Maint. Cost (PKR)</th><th>Cost / KM</th><th>Downtime (Hrs)</th><th>Status</th></tr></thead>
+                                        <tbody id="tco-table-body"><tr><td colspan="8" style="text-align:center; padding:20px; color:#94a3b8;">Loading TCO analytics...</td></tr></tbody>
+                                    </table>
+                                </div>
+                            </div>
                         <div class="stats-row">
                             <div class="premium-card mini-stat primary-glow">
                                 <div style="display:flex; justify-content:space-between; align-items:flex-start;">
@@ -780,7 +861,7 @@
                             <div class="premium-card">
                                 <div class="chart-header">
                                     <h3 class="chart-title">Fuel Consumption vs. Distance</h3>
-                                    <div class="stats-badge success" id="efficiency-badge">âš¡ ECU Verified</div>
+                                    <div class="stats-badge success" id="efficiency-badge">ECU Verified</div>
                                 </div>
                                 <div class="chart-container"><canvas id="fuelConsumptionChart"></canvas></div>
                             </div>
@@ -871,10 +952,14 @@
                                 </div>
                                 <div id="fuel-theft-list" style="padding: 0 24px 24px; display:flex; flex-direction:column; gap:10px;">
                                     <div class="stats-badge success" style="padding:10px 12px; width:fit-content;">No suspicious drops detected.</div>
+                        
                                 </div>
                             </div>
                         </div>
-                    </div>
+                        <div id="fuel-intel-root" style="margin-top:24px;">
+                        </div>
+                                            <div id="fuel-intel-root" style="margin-top:24px;"></div>
+</div>
                 </div>
 
                 <!-- Driver Intelligence View -->
@@ -985,9 +1070,9 @@
                                     </div>
                                     <div style="padding:14px; background:#f0fdf4; border:1px solid rgba(16,185,129,0.1); border-radius:12px;">
                                         <div style="font-size:0.68rem; color:#94a3b8; font-weight:600; margin-bottom:6px;">Excessive Idle</div>
-                                        <div style="display:flex; align-items:baseline; gap:6px;">
+                                        <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap;">
                                             <span id="stat-idle-penalty" style="font-size:1.4rem; font-weight:800; color:#10b981;">0</span>
-                                            <span id="stat-idle-mins" style="font-size:0.65rem; color:#94a3b8;">0 min</span>
+                                            <span id="stat-idle-mins" style="font-size:0.72rem; font-weight:600; color:#64748b; white-space:nowrap;">0 min</span>
                                         </div>
                                         <div style="font-size:0.62rem; color:#94a3b8; margin-top:4px;">-1 pt / 5 min</div>
                                     </div>
@@ -1067,7 +1152,7 @@
                                 <input type="text" id="drivers-search-input" placeholder="Search drivers..." oninput="searchDrivers(this.value)" style="padding:8px 12px; border-radius:8px; border:1px solid #dbe3ee; background:#f8fafc; color:#1e293b; font-size:13px; width:240px;">
                                 <button class="glass-btn" onclick="openAddVehicleModal()" style="font-size:0.72rem; padding:6px 12px; background:linear-gradient(135deg,#0ea5e9,#0284c7); color:#fff; border:none;"><i data-lucide="plus" style="width:13px;"></i> Add Vehicle</button>
                                 <button class="glass-btn" onclick="openAssignVehicleModal(null, '')" style="font-size:0.72rem; padding:6px 12px; background:linear-gradient(135deg,#6366f1,#4f46e5); color:#fff; border:none;"><i data-lucide="link" style="width:13px;"></i> Assign Vehicle</button>
-                                <button class="glass-btn" onclick="refreshDrivers()" style="font-size:0.72rem; padding:6px 12px;"><i data-lucide="refresh-cw" style="width:13px;"></i> Refresh</button>
+                                <button class="glass-btn" onclick="refreshDrivers()" style="font-size:0.72rem; padding:6px 12px;"><i data-lucide="refresh-cw" style="width:13px;"></i data-i18n="btn_refresh"> Refresh</button>
                             </div>
                         </div>
 
@@ -1106,6 +1191,42 @@
                             </table>
                             <div id="drivers-pagination" style="display:flex; justify-content:center; align-items:center; gap:12px; margin-top:16px;"></div>
                         </div>
+                        <!-- DRIVER SAFETY SCORECARD & LEADERBOARD -->
+                        <div class="premium-card" style="padding:20px; margin-top:24px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+                                <div>
+                                    <h4 style="margin:0; font-size:1rem; font-weight:700; color:#1e293b;">Driver Safety Scorecard &amp; Leaderboard</h4>
+                                    <p id="safety-summary-bar" style="margin:4px 0 0; font-size:0.78rem; color:#64748b;">Loading fleet safety analytics...</p>
+                                </div>
+                                <div style="display:flex; gap:8px; align-items:center;">
+                                    <select id="safety-window-select" onchange="loadSafetyLeaderboard()" style="padding:6px 10px; border-radius:8px; border:1px solid #dbe3ee; font-size:0.78rem; background:#f8fafc;">
+                                        <option value="30" selected>Last 30 Days</option>
+                                        <option value="7">Last 7 Days</option>
+                                    </select>
+                                    <button class="glass-btn primary" onclick="recalculateSafetyNow()" style="font-size:0.75rem; padding:6px 12px;">Recalculate Scores</button>
+                                </div>
+                            </div>
+                            <div style="overflow-x:auto;">
+                                <table style="width:100%; border-collapse:collapse; font-size:0.8rem;">
+                                    <thead>
+                                        <tr style="text-align:left; color:#64748b; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid #e2e8f0;">
+                                            <th style="padding:8px;">Rank</th>
+                                            <th style="padding:8px;">Driver</th>
+                                            <th style="padding:8px;">Vehicle</th>
+                                            <th style="padding:8px;">Safety Score</th>
+                                            <th style="padding:8px;">Tier</th>
+                                            <th style="padding:8px;">Overspeed</th>
+                                            <th style="padding:8px;">Harsh Brake</th>
+                                            <th style="padding:8px;">Rapid Accel</th>
+                                            <th style="padding:8px;">Coaching Focus</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="safety-leaderboard-body">
+                                        <tr><td colspan="9" style="text-align:center; padding:20px; color:#94a3b8;">Loading safety scores...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -1125,11 +1246,11 @@
                             </div>
                             <div style="margin-left: auto;">
                                 <div class="glass-segmented-control">
-                                    <button class="segment-btn active" onclick="switchFdbTab('overview', this)">📊 Overview</button>
-                                    <button class="segment-btn" onclick="switchFdbTab('upload', this)">📥 Import FDB</button>
-                                    <button class="segment-btn" onclick="switchFdbTab('explorer', this)">📋 Data Explorer</button>
-                                    <button class="segment-btn" onclick="switchFdbTab('fuel-txns', this)">⛽ Fuel Txns</button>
-                                    <button class="segment-btn" onclick="switchFdbTab('kemis', this)">📊 KEMIS MIS</button>
+                                    <button class="segment-btn active" onclick="switchFdbTab('overview', this)">Overview</button>
+                                    <button class="segment-btn" onclick="switchFdbTab('upload', this)">Import FDB</button>
+                                    <button class="segment-btn" onclick="switchFdbTab('explorer', this)">Data Explorer</button>
+                                    <button class="segment-btn" onclick="switchFdbTab('fuel-txns', this)">Fuel Txns</button>
+                                    <button class="segment-btn" onclick="switchFdbTab('kemis', this)">KEMIS MIS</button>
                                 </div>
                             </div>
                         </div>
@@ -1306,6 +1427,7 @@
                                 <table class="premium-table"><thead><tr><th>Vehicle</th><th>Date</th><th>Time</th><th>Outlet</th><th>Product</th><th>Liters</th><th>Amount (PKR)</th></tr></thead><tbody id="fuel-txn-body"></tbody></table>
                                 <div id="fuel-txn-pagination" style="padding:16px 20px; display:flex; justify-content:center; gap:8px;"></div>
                             </div>
+                            
                         </div>
 
                         <!-- KEMIS MIS Tab -->
@@ -1383,7 +1505,7 @@
 
                             <div class="premium-card" style="margin-bottom:20px;">
                                 <div class="chart-header">
-                                    <h3 class="chart-title">Fuel Efficiency Ranking — Top & Bottom Vehicles</h3>
+                                    <h3 class="chart-title">Fuel Efficiency Ranking - Top & Bottom Vehicles</h3>
                                     <div style="display:flex; gap:8px; align-items:center;">
                                         <button id="eff-top-btn" class="glass-btn small primary-glow" onclick="loadKemisEfficiency('top')">Top 15</button>
                                         <button id="eff-bottom-btn" class="glass-btn small" onclick="loadKemisEfficiency('bottom')">Bottom 15</button>
@@ -1474,15 +1596,33 @@
                             <button onclick="switchView('analytics')" style="padding:6px 14px; border-radius:8px; border:1px solid #dbe3ee; background:#fff; color:#64748b; font-size:0.78rem; cursor:pointer; font-weight:600; transition:0.15s;" onmouseover="this.style.background='#f0f4ff'" onmouseout="this.style.background='#fff'">&#8592; Back to Dashboard</button>
                         </div>
                         <div class="dash-v2-header" style="margin-bottom:24px;">
-                            <div><h1 style="font-family:'Space Grotesk'; font-size:1.8rem; font-weight:800; color:var(--text-primary);">Maintenance Center</h1><p style="color:var(--text-dim); margin-top:4px;">Fleet health, upcoming services, overdue alerts, and workshop management</p></div>
+                            <div><h1 style="font-family:'Space Grotesk'; font-size:1.8rem; font-weight:800; color:var(--text-primary);" data-i18n="maint_center_title">Maintenance Center</h1><p style="color:var(--text-dim); margin-top:4px;">Fleet health, upcoming services, overdue alerts, and workshop management</p></div>
                             <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                                <button class="glass-btn primary" onclick="loadMaintenanceDashboard()" style="padding:10px 20px;"><i data-lucide="refresh-cw" style="width:14px; margin-right:6px;"></i> Refresh</button>
+                                <button class="glass-btn primary" onclick="loadMaintenanceDashboard()" style="padding:10px 20px;"><i data-lucide="refresh-cw" style="width:14px; margin-right:6px;"></i data-i18n="btn_refresh"> Refresh</button>
                                 <button class="glass-btn primary" onclick="openMaintenanceLogForm()" style="padding:10px 20px;"><i data-lucide="plus-circle" style="width:14px; margin-right:6px;"></i> Log Service</button>
                                 <button class="glass-btn primary" onclick="openReportsView()" style="padding:10px 20px; background:#8b5cf6;"><i data-lucide="bar-chart-3" style="width:14px; margin-right:6px;"></i> Reports</button>
                             </div>
                         </div>
                         <!-- KPI Cards -->
                         <div id="maint-kpi-cards" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:16px; margin-bottom:24px;"></div>
+                        <!-- Tabs & Search / Export Toolbar -->
+                        <div style="display:flex; gap:4px; margin-bottom:14px; border-bottom:2px solid var(--border-light); align-items:center; flex-wrap:wrap;">
+                            <button class="maint-tab-btn glass-btn" data-tab="upcoming" onclick="switchMaintTab('upcoming')" style="padding:10px 18px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.84rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Upcoming</button>
+                            <button class="maint-tab-btn glass-btn" data-tab="overdue" onclick="switchMaintTab('overdue')" style="padding:10px 18px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.84rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Overdue</button>
+                            <button class="maint-tab-btn glass-btn" data-tab="calendar" onclick="switchMaintTab('calendar')" style="padding:10px 18px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.84rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Calendar</button>
+                            <button class="maint-tab-btn glass-btn" data-tab="history" onclick="switchMaintTab('history')" style="padding:10px 18px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.84rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Service History</button>
+                            <button class="maint-tab-btn glass-btn" data-tab="activity" onclick="switchMaintTab('activity')" style="padding:10px 18px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.84rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Activity</button>
+                            <button class="maint-tab-btn glass-btn" data-tab="workshops" onclick="switchMaintTab('workshops')" style="padding:10px 18px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.84rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Workshops</button>
+                            <div style="flex:1;"></div>
+                            <input type="text" id="maint-search-input" oninput="filterMaintTableRows()" placeholder="Filter vehicle, type, status..." style="padding:7px 12px; border-radius:8px; border:1px solid var(--border-light); font-size:0.8rem; width:210px; background:var(--bg-card); color:var(--text-primary);">
+                            <button class="glass-btn" onclick="exportMaintTableCsv()" style="padding:7px 13px; border-radius:8px; font-size:0.78rem; font-weight:600; border:1px solid var(--border-light); cursor:pointer;" data-i18n="btn_export_csv">Export CSV</button>
+                            <button class="glass-btn" onclick="recalculateFleet()" style="padding:7px 14px; border-radius:8px; font-size:0.78rem; font-weight:600; border:none; cursor:pointer; background:var(--brand-primary); color:#fff; display:flex; align-items:center; gap:6px;">
+                                <i data-lucide="refresh-cw" style="width:13px;"></i> Recalculate Fleet
+                            </button>
+                        </div>
+                        <!-- Active tab content -->
+                        <div id="maint-tab-content"></div>
+                        <div style="margin-top:24px;">
                         <!-- Fleet Health + Chart Row -->
                         <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:24px;">
                             <div class="premium-card" style="padding:24px;">
@@ -1494,45 +1634,40 @@
                             </div>
                             <div class="premium-card" style="padding:24px;">
                                 <div class="dash-v2-card-header"><h3 style="font-size:1rem; font-weight:700;">Maintenance by Type</h3></div>
-                                <div style="margin-top:16px;"><canvas id="maintByTypeChart"></canvas></div>
+                                <div style="margin-top:12px; height:210px; position:relative;"><canvas id="maintByTypeChart"></canvas></div>
                             </div>
                         </div>
                         <!-- Type Category + Recent Activity -->
                         <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:24px;">
                             <div class="premium-card" style="padding:24px;">
                                 <div class="dash-v2-card-header"><h3 style="font-size:1rem; font-weight:700;">Type Category Distribution</h3></div>
-                                <div style="margin-top:16px;"><canvas id="maintTypeCategoryChart"></canvas></div>
+                                <div style="margin-top:12px; height:210px; position:relative;"><canvas id="maintTypeCategoryChart"></canvas></div>
                             </div>
                             <div class="premium-card" style="padding:24px;">
                                 <div class="dash-v2-card-header"><h3 style="font-size:1rem; font-weight:700;">Recent Type Activity</h3></div>
                                 <div id="maint-type-activity" style="margin-top:12px; max-height:280px; overflow-y:auto;"></div>
                             </div>
                         </div>
-                        <!-- Template Activity -->
-                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:24px;">
-                            <div class="premium-card" style="padding:24px;">
-                                <div class="dash-v2-card-header"><h3 style="font-size:1rem; font-weight:700;">Template Category Distribution</h3></div>
-                                <div style="margin-top:16px;"><canvas id="maintTemplateCategoryChart"></canvas></div>
+                        <!-- Planner Templates & Workshop Quick Jump -->
+                        <div style="display:grid; grid-template-columns:1.4fr 1fr; gap:20px; margin-bottom:24px;">
+                            <div class="premium-card" style="padding:24px; background:linear-gradient(135deg,#f8fafc,#eef2ff); border:1px solid #e0e7ff;">
+                                <div class="dash-v2-card-header"><h3 style="font-size:1rem; font-weight:700; color:#1e293b;">Active Maintenance Templates</h3><button class="glass-btn primary" onclick="switchView('planner')" style="padding:6px 12px; font-size:0.75rem;">Manage Plans &rarr;</button></div>
+                                <div id="maint-template-activity" style="margin-top:14px; display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px;"></div>
                             </div>
-                            <div class="premium-card" style="padding:24px;">
-                                <div class="dash-v2-card-header"><h3 style="font-size:1rem; font-weight:700;">Recent Template Activity</h3></div>
-                                <div id="maint-template-activity" style="margin-top:12px; max-height:280px; overflow-y:auto;"></div>
+                            <div class="premium-card" style="padding:24px; display:flex; flex-direction:column; justify-content:space-between; background:linear-gradient(135deg,#0f172a,#1e293b); color:#fff;">
+                                <div>
+                                    <span class="stats-badge primary" style="background:rgba(99,102,241,0.25); color:#a5b4fc;">CLOSED-LOOP AUTOMATION</span>
+                                    <h3 style="font-size:1.1rem; font-weight:700; margin:12px 0 6px; color:#fff;">Workshop &amp; Parts Execution</h3>
+                                    <p style="font-size:0.8rem; color:#cbd5e1; line-height:1.5;">Overdue schedules, failed DVIRs, and live DTC engine faults auto-dispatch directly to your Workshop Kanban.</p>
+                                </div>
+                                <div style="display:flex; gap:10px; margin-top:18px; flex-wrap:wrap;">
+                                    <button class="glass-btn primary" onclick="switchView('workshop')" style="padding:8px 16px; font-size:0.8rem;">Open Workshop &rarr;</button>
+                                    <button class="glass-btn secondary" onclick="switchView('inspections')" style="padding:8px 16px; font-size:0.8rem; background:rgba(255,255,255,0.1); color:#fff; border:1px solid rgba(255,255,255,0.2);">View DVIRs</button>
+                                </div>
                             </div>
+                            <canvas id="maintTemplateCategoryChart" style="display:none;"></canvas>
                         </div>
-                        <!-- Tabs -->
-                        <div style="display:flex; gap:4px; margin-bottom:16px; border-bottom:2px solid var(--border-light); align-items:center;">
-                            <button class="maint-tab-btn glass-btn" data-tab="upcoming" onclick="switchMaintTab('upcoming')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Upcoming</button>
-                            <button class="maint-tab-btn glass-btn" data-tab="overdue" onclick="switchMaintTab('overdue')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Overdue</button>
-                            <button class="maint-tab-btn glass-btn" data-tab="calendar" onclick="switchMaintTab('calendar')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Calendar</button>
-                            <button class="maint-tab-btn glass-btn" data-tab="activity" onclick="switchMaintTab('activity')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Activity</button>
-                            <button class="maint-tab-btn glass-btn" data-tab="workshops" onclick="switchMaintTab('workshops')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Workshops</button>
-                            <div style="flex:1;"></div>
-                            <button class="glass-btn" onclick="recalculateFleet()" style="padding:8px 16px; border-radius:8px; font-size:0.8rem; font-weight:600; border:none; cursor:pointer; background:var(--brand-primary); color:#fff; display:flex; align-items:center; gap:6px;">
-                                <i data-lucide="refresh-cw" style="width:14px;"></i> Recalculate Fleet
-                            </button>
                         </div>
-                        <!-- Active tab content -->
-                        <div id="maint-tab-content"></div>
                     </div>
                 </div>
 
@@ -1563,15 +1698,17 @@
                             <button onclick="switchView('analytics')" style="padding:6px 14px; border-radius:8px; border:1px solid #dbe3ee; background:#fff; color:#64748b; font-size:0.78rem; cursor:pointer; font-weight:600; transition:0.15s; position:relative; z-index:1001;" onmouseover="this.style.background='#f0f4ff'" onmouseout="this.style.background='#fff'">&#8592; Back to Dashboard</button>
                         </div>
                         <div class="dash-v2-header" style="margin-bottom:24px;">
-                            <div><h1 style="font-family:'Space Grotesk'; font-size:1.8rem; font-weight:800; color:var(--text-primary);">Maintenance Planner & Rule Engine</h1><p style="color:var(--text-dim); margin-top:4px;">Manage maintenance types, rules, templates, vehicle plans, and rule history</p></div>
+                            <div><h1 style="font-family:'Space Grotesk'; font-size:1.8rem; font-weight:800; color:var(--text-primary);" data-i18n="maint_planner_title">Maintenance Planner & Rule Engine</h1><p style="color:var(--text-dim); margin-top:4px;" data-i18n="maint_planner_sub">Manage maintenance types, rules, templates, vehicle plans, and rule history</p></div>
                         </div>
                         <div style="display:flex; gap:4px; margin-bottom:16px; border-bottom:2px solid var(--border-light); flex-wrap:wrap;">
-                            <button class="planner-tab-btn glass-btn" data-planner="types" onclick="switchPlannerTab('types')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Maintenance Types</button>
-                            <button class="planner-tab-btn glass-btn" data-planner="rules" onclick="switchPlannerTab('rules')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Rule Builder</button>
-                            <button class="planner-tab-btn glass-btn" data-planner="templates" onclick="switchPlannerTab('templates')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Templates</button>
-                            <button class="planner-tab-btn glass-btn" data-planner="plans" onclick="switchPlannerTab('plans')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Vehicle Plans</button>
-                            <button class="planner-tab-btn glass-btn" data-planner="overrides" onclick="switchPlannerTab('overrides')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Rule Overrides</button>
-                            <button class="planner-tab-btn glass-btn" data-planner="history" onclick="switchPlannerTab('history')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Rule History</button>
+                            <button class="planner-tab-btn glass-btn" data-planner="types" onclick="switchPlannerTab('types')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);" data-i18n="tab_maint_types">Maintenance Types</button>
+                            <button class="planner-tab-btn glass-btn" data-planner="rules" onclick="switchPlannerTab('rules')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);" data-i18n="tab_rule_builder">Rule Builder</button>
+                            <button class="planner-tab-btn glass-btn" data-planner="templates" onclick="switchPlannerTab('templates')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);" data-i18n="tab_templates">Templates</button>
+                            <button class="planner-tab-btn glass-btn" data-planner="plans" onclick="switchPlannerTab('plans')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);" data-i18n="tab_vehicle_plans">Vehicle Plans</button>
+                            <button class="planner-tab-btn glass-btn" data-planner="overrides" onclick="switchPlannerTab('overrides')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);" data-i18n="tab_rule_overrides">Rule Overrides</button>
+                            <button class="planner-tab-btn glass-btn" data-planner="history" onclick="switchPlannerTab('history')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);" data-i18n="tab_rule_history">Rule History</button>
+                            <button class="planner-tab-btn glass-btn" data-planner="forecast" onclick="switchPlannerTab('forecast')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);" data-i18n="tab_parts_forecast">Parts Forecast</button>
+                            <button class="planner-tab-btn glass-btn" data-planner="faults" onclick="switchPlannerTab('faults')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);" data-i18n="tab_dtc_faults">DTC &amp; Engine Faults</button>
                         </div>
                         <div id="planner-tab-content"></div>
                     </div>
@@ -1597,7 +1734,7 @@
                                     <option value="pass">Pass</option>
                                     <option value="fail">Fail</option>
                                 </select>
-                                <button class="glass-btn" onclick="loadInspections()" style="font-size:0.72rem; padding:6px 12px;"><i data-lucide="refresh-cw" style="width:13px;"></i> Refresh</button>
+                                <button class="glass-btn" onclick="loadInspections()" style="font-size:0.72rem; padding:6px 12px;"><i data-lucide="refresh-cw" style="width:13px;"></i data-i18n="btn_refresh"> Refresh</button>
                             </div>
                         </div>
 
@@ -1645,25 +1782,64 @@
                     </div>
                 </div>
 
+                <!-- Inspection Detail Modal -->
+                <div id="inspection-detail-modal" class="modal-overlay" onclick="if(event.target===this) closeInspectionDetailModal()" style="position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:10010; display:none; align-items:center; justify-content:center; padding:20px; backdrop-filter:blur(4px);">
+                    <div class="premium-card" style="width:860px; max-width:95vw; max-height:90vh; padding:0; background:#fff; border-radius:16px; display:flex; flex-direction:column; overflow:hidden;">
+                        <div style="padding:18px 24px; border-bottom:1px solid #f1f5f9; display:flex; justify-content:space-between; align-items:center; background:#f8fafc;">
+                            <div>
+                                <div style="display:flex; align-items:center; gap:10px;">
+                                    <h3 style="margin:0; font-size:1.15rem; font-weight:800; color:#1e293b;">Inspection Report</h3>
+                                    <span id="insp-detail-type-badge" style="font-size:0.72rem; padding:3px 10px; border-radius:8px; font-weight:700; background:#eef2ff; color:#4f46e5;">Pre-Trip</span>
+                                </div>
+                                <div id="insp-detail-subtitle" style="font-size:0.8rem; color:#64748b; margin-top:4px;"></div>
+                            </div>
+                            <button onclick="closeInspectionDetailModal()" style="background:none; border:none; font-size:1.6rem; cursor:pointer; color:#94a3b8; line-height:1;">&times;</button>
+                        </div>
+                        <div style="padding:22px 24px; overflow-y:auto; display:grid; grid-template-columns:1.3fr 1fr; gap:22px;">
+                            <div>
+                                <div style="font-size:0.72rem; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px;">Checklist Items</div>
+                                <div id="insp-detail-checklist"></div>
+                            </div>
+                            <div style="display:flex; flex-direction:column; gap:16px;">
+                                <div style="padding:14px 16px; border-radius:12px; background:#f8fafc; border:1px solid #e2e8f0;">
+                                    <div style="font-size:0.7rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:4px;">Odometer Reading</div>
+                                    <div id="insp-detail-odometer"></div>
+                                </div>
+                                <div>
+                                    <div style="font-size:0.72rem; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Inspection Photos</div>
+                                    <div id="insp-detail-photos" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:10px;"></div>
+                                </div>
+                                <div>
+                                    <div style="font-size:0.72rem; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Driver Signature</div>
+                                    <div id="insp-detail-signature"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Workshop View -->
-                <div id="view-workshop" class="sub-view hidden-view">
+                <div id="view-rta" class="sub-view hidden-view"><div id="rta-dynamic-root" style="padding:24px;"></div></div>
+                <div id="view-geofence-eta" class="sub-view hidden-view"><div id="geofence-eta-root" style="padding:24px;"></div></div>
+                
+            <div id="view-workshop" class="sub-view hidden-view">
                     <div class="fleet-v2-container">
                         <div style="margin-bottom:16px;">
                             <button onclick="switchView('maintenance')" style="padding:6px 14px; border-radius:8px; border:1px solid #dbe3ee; background:#fff; color:#64748b; font-size:0.78rem; cursor:pointer; font-weight:600; transition:0.15s; position:relative; z-index:1001;" onmouseover="this.style.background='#f0f4ff'" onmouseout="this.style.background='#fff'">&#8592; Back to Maintenance</button>
                         </div>
                         <div class="dash-v2-header" style="margin-bottom:24px;">
-                            <div><h1 style="font-family:'Space Grotesk'; font-size:1.8rem; font-weight:800; color:var(--text-primary);">Workshop Management</h1><p style="color:var(--text-dim); margin-top:4px;">Manage workshop jobs, technicians, and maintenance workflow</p></div>
+                            <div><h1 style="font-family:'Space Grotesk'; font-size:1.8rem; font-weight:800; color:var(--text-primary);" data-i18n="workshop_mgmt_title">Workshop Management</h1><p style="color:var(--text-dim); margin-top:4px;" data-i18n="workshop_sub">Manage workshop jobs, technicians, and maintenance workflow</p></div>
                             <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                                <button class="glass-btn primary" onclick="loadWorkshopDashboard()" style="padding:10px 20px;"><i data-lucide="refresh-cw" style="width:14px; margin-right:6px;"></i> Refresh</button>
-                                <button class="glass-btn primary" onclick="openWorkshopJobModal()" style="padding:10px 20px;"><i data-lucide="plus-circle" style="width:14px; margin-right:6px;"></i> New Job</button>
+                                <button class="glass-btn primary" onclick="loadWorkshopDashboard()" style="padding:10px 20px;"><i data-lucide="refresh-cw" style="width:14px; margin-right:6px;"></i data-i18n="btn_refresh"> Refresh</button>
+                                <button class="glass-btn primary" onclick="openCreateWorkOrderModal()" style="padding:10px 20px;"><i data-lucide="plus-circle" style="width:14px; margin-right:6px;"></i data-i18n="btn_new_job"> New Job</button>
                             </div>
                         </div>
                         <!-- Workshop KPI Cards -->
                         <div id="workshop-kpi-cards" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:24px;"></div>
                         <!-- Workshop Tabs -->
                         <div style="display:flex; gap:4px; margin-bottom:16px; border-bottom:2px solid var(--border-light); align-items:center;">
-                            <button class="workshop-tab-btn glass-btn active" data-wstab="jobs" onclick="switchWorkshopTab('jobs')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:var(--brand-primary); color:#fff;">Jobs</button>
-                            <button class="workshop-tab-btn glass-btn" data-wstab="technicians" onclick="switchWorkshopTab('technicians')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Technicians</button>
+                            <button class="workshop-tab-btn glass-btn active" data-wstab="jobs" onclick="switchWorkshopTab('jobs')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:var(--brand-primary); color:#fff;" data-i18n="tab_jobs">Jobs</button>
+                            <button class="workshop-tab-btn glass-btn" data-wstab="technicians" onclick="switchWorkshopTab('technicians')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);" data-i18n="tab_technicians">Technicians</button>
                             <button class="workshop-tab-btn glass-btn" data-wstab="inventory" onclick="switchWorkshopTab('inventory')" style="padding:10px 20px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.85rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Inventory</button>
                             <div style="flex:1;"></div>
                         </div>
@@ -1684,9 +1860,9 @@
                 <div id="view-jobs" class="sub-view hidden-view">
                     <div class="fleet-v2-container">
                         <div class="dash-v2-header" style="margin-bottom:24px;">
-                            <div><h1 style="font-family:'Space Grotesk'; font-size:1.8rem; font-weight:800; color:var(--text-primary);">Jobs / Dispatch</h1><p style="color:var(--text-dim); margin-top:4px;">Create, assign, and monitor driver jobs with real-time status tracking</p></div>
+                            <div><h1 style="font-family:'Space Grotesk'; font-size:1.8rem; font-weight:800; color:var(--text-primary);" data-i18n="jobs_dispatch_title">Jobs / Dispatch</h1><p style="color:var(--text-dim); margin-top:4px;">Create, assign, and monitor driver jobs with real-time status tracking</p></div>
                             <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                                <button class="glass-btn primary" onclick="loadJobsDashboard()" style="padding:10px 20px;"><i data-lucide="refresh-cw" style="width:14px; margin-right:6px;"></i> Refresh</button>
+                                <button class="glass-btn primary" onclick="loadJobsDashboard()" style="padding:10px 20px;"><i data-lucide="refresh-cw" style="width:14px; margin-right:6px;"></i data-i18n="btn_refresh"> Refresh</button>
                                 <button class="glass-btn primary" onclick="openCreateJobModal()" style="padding:10px 20px;"><i data-lucide="plus-circle" style="width:14px; margin-right:6px;"></i> Create Job</button>
                             </div>
                         </div>
@@ -1968,9 +2144,9 @@
                 <div id="view-reports" class="sub-view hidden-view">
                     <div class="fleet-v2-container">
                         <div class="dash-v2-header" style="margin-bottom:24px;">
-                            <div><h1 style="font-family:'Space Grotesk'; font-size:1.8rem; font-weight:800; color:var(--text-primary);">Reports & Analytics</h1><p style="color:var(--text-dim); margin-top:4px;">Enterprise maintenance reports, cost analytics, and fleet performance insights</p></div>
+                            <div><h1 style="font-family:'Space Grotesk'; font-size:1.8rem; font-weight:800; color:var(--text-primary);" data-i18n="reports_analytics_title">Reports & Analytics</h1><p style="color:var(--text-dim); margin-top:4px;">Enterprise maintenance reports, cost analytics, and fleet performance insights</p></div>
                             <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                                <button class="glass-btn primary" onclick="loadReportsDashboard()" style="padding:10px 20px;"><i data-lucide="refresh-cw" style="width:14px; margin-right:6px;"></i> Refresh</button>
+                                <button class="glass-btn primary" onclick="loadReportsDashboard()" style="padding:10px 20px;"><i data-lucide="refresh-cw" style="width:14px; margin-right:6px;"></i data-i18n="btn_refresh"> Refresh</button>
                             </div>
                         </div>
                         <div id="reports-kpi-cards" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin-bottom:20px;"></div>
@@ -1978,7 +2154,7 @@
                             <button class="reports-tab-btn glass-btn active" data-rptab="overview" onclick="switchReportsTab('overview')" style="padding:10px 16px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.82rem; border:none; cursor:pointer; background:var(--brand-primary); color:#fff;">Overview</button>
                             <button class="reports-tab-btn glass-btn" data-rptab="cost" onclick="switchReportsTab('cost')" style="padding:10px 16px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.82rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Cost Analysis</button>
                             <button class="reports-tab-btn glass-btn" data-rptab="workshop" onclick="switchReportsTab('workshop')" style="padding:10px 16px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.82rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Workshop</button>
-                            <button class="reports-tab-btn glass-btn" data-rptab="technicians" onclick="switchReportsTab('technicians')" style="padding:10px 16px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.82rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Technicians</button>
+                            <button class="reports-tab-btn glass-btn" data-rptab="technicians" onclick="switchReportsTab('technicians')" style="padding:10px 16px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.82rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);" data-i18n="tab_technicians">Technicians</button>
                             <button class="reports-tab-btn glass-btn" data-rptab="inventory" onclick="switchReportsTab('inventory')" style="padding:10px 16px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.82rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Inventory</button>
                             <button class="reports-tab-btn glass-btn" data-rptab="vehicles" onclick="switchReportsTab('vehicles')" style="padding:10px 16px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.82rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Vehicles</button>
                             <button class="reports-tab-btn glass-btn" data-rptab="monthly" onclick="switchReportsTab('monthly')" style="padding:10px 16px; border-radius:8px 8px 0 0; font-weight:600; font-size:0.82rem; border:none; cursor:pointer; background:transparent; color:var(--text-secondary);">Monthly/Yearly</button>
@@ -1994,22 +2170,24 @@
                         </div>
                         <div class="dash-v2-card-header" style="margin-bottom:24px; display:flex; justify-content:space-between; align-items:center;">
                             <div>
-                                <h1 style="font-family:'Space Grotesk'; font-size:1.8rem; font-weight:800; color:var(--text-primary);">Alerts</h1>
+                                <h1 style="font-family:'Space Grotesk'; font-size:1.8rem; font-weight:800; color:var(--text-primary);" data-i18n="alerts_title">Alerts</h1>
                                 <p style="color:var(--text-dim);">All alerts are saved permanently. Filter by type, severity, date, or vehicle.</p>
                             </div>
                             <div style="display:flex; gap:10px;">
                                 <button class="glass-btn secondary" onclick="markAllAlertsRead()" style="padding:10px 20px;">
                                     <i data-lucide="check-check" style="width:14px; margin-right:6px;"></i> Mark All Read
                                 </button>
+                                <button class="glass-btn secondary" onclick="toggleAlertsDispatchDrawer()" style="padding:10px 18px; border:1px solid #16a34a; color:#15803d; font-weight:700;"><i data-lucide="send" style="width:14px; margin-right:6px;"></i> WhatsApp / SMS Rules</button>
                                 <button class="glass-btn primary" onclick="openCustomAlertForm()" style="padding:10px 20px;">
                                     <i data-lucide="plus-circle" style="width:14px; margin-right:6px;"></i> Custom Alert
                                 </button>
                                 <button class="glass-btn primary" onclick="_alertsSummaryLoaded=false; loadAlertsPage()" style="padding:10px 20px;">
-                                    <i data-lucide="refresh-cw" style="width:14px; margin-right:6px;"></i> Refresh
+                                    <i data-lucide="refresh-cw" style="width:14px; margin-right:6px;"></i data-i18n="btn_refresh"> Refresh
                                 </button>
                             </div>
                         </div>
 
+                        <div id="alerts-dispatch-drawer" style="display:none; margin-bottom:24px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:16px; padding:20px;"><div id="alerts-engine-root"></div></div>
                         <!-- Alert Stats Cards -->
                         <div id="alerts-page-stats" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; margin-bottom:24px;"></div>
 
@@ -2185,7 +2363,7 @@
                             <div class="dash-v2-card-header">
                                 <h3 style="font-family:'Space Grotesk'; font-weight:700;">Sync History</h3>
                                 <button class="glass-btn secondary" onclick="loadSyncHistory()" style="padding:8px 16px; font-size:0.8rem;">
-                                    <i data-lucide="refresh-ccw" style="width:12px;"></i> Refresh
+                                    <i data-lucide="refresh-ccw" style="width:12px;"></i data-i18n="btn_refresh"> Refresh
                                 </button>
                             </div>
                             <div id="sync-history-content" style="padding:16px 20px; max-height:400px; overflow-y:auto;">
@@ -2213,19 +2391,19 @@
                                             <td style="padding:12px 8px; font-weight:600; font-size:0.85rem;">PC12 -> PC13 Auto Sync</td>
                                             <td style="padding:12px 8px; font-size:0.85rem;">Every 1 hour</td>
                                             <td style="padding:12px 8px; font-size:0.85rem; color:var(--text-dim);">Syncs users, devices, permissions from Traccar</td>
-                                            <td style="padding:12px 8px;"><span style="background:rgba(5,150,105,0.1); color:#059669; padding:4px 12px; border-radius:20px; font-size:0.75rem; font-weight:700;">Active</span></td>
+                                            <td style="padding:12px 8px;"><span style="background:rgba(5,150,105,0.1); color:#059669; padding:4px 12px; border-radius:20px; font-size:0.75rem; font-weight:700;" data-i18n="opt_active">Active</span></td>
                                         </tr>
                                         <tr style="border-bottom:1px solid var(--fleet-border);">
                                             <td style="padding:12px 8px; font-weight:600; font-size:0.85rem;">VIN Intelligence Sync</td>
                                             <td style="padding:12px 8px; font-size:0.85rem;">Every 30 days</td>
                                             <td style="padding:12px 8px; font-size:0.85rem; color:var(--text-dim);">Refreshes vehicle specs from NHTSA API</td>
-                                            <td style="padding:12px 8px;"><span style="background:rgba(5,150,105,0.1); color:#059669; padding:4px 12px; border-radius:20px; font-size:0.75rem; font-weight:700;">Active</span></td>
+                                            <td style="padding:12px 8px;"><span style="background:rgba(5,150,105,0.1); color:#059669; padding:4px 12px; border-radius:20px; font-size:0.75rem; font-weight:700;" data-i18n="opt_active">Active</span></td>
                                         </tr>
                                         <tr>
                                             <td style="padding:12px 8px; font-weight:600; font-size:0.85rem;">Fuel Price Sync</td>
                                             <td style="padding:12px 8px; font-size:0.85rem;">Every 12 hours</td>
                                             <td style="padding:12px 8px; font-size:0.85rem; color:var(--text-dim);">Scrapes live fuel prices from PSO/OGRA</td>
-                                            <td style="padding:12px 8px;"><span style="background:rgba(5,150,105,0.1); color:#059669; padding:4px 12px; border-radius:20px; font-size:0.75rem; font-weight:700;">Active</span></td>
+                                            <td style="padding:12px 8px;"><span style="background:rgba(5,150,105,0.1); color:#059669; padding:4px 12px; border-radius:20px; font-size:0.75rem; font-weight:700;" data-i18n="opt_active">Active</span></td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -2235,14 +2413,14 @@
                 </div>
 
                 <!-- ============================================================ -->
-                <!-- SETTINGS VIEW — Full Page Workspace -->
+                <!-- SETTINGS VIEW - Full Page Workspace -->
                 <!-- ============================================================ -->
                 <div id="view-settings" class="sub-view hidden-view" style="height:calc(100vh - 60px); overflow:hidden;">
                     <div class="ds-settings-layout">
                         <!-- Settings Navigation -->
                         <nav class="ds-settings-nav">
                             <div style="padding: 0 var(--ds-space-5) var(--ds-space-5);">
-                                <h2 style="font-size:1.1rem; font-weight:700; margin-bottom:4px;">Settings</h2>
+                                <h2 style="font-size:1.1rem; font-weight:700; margin-bottom:4px;" data-i18n="settings_title">Settings</h2>
                                 <p style="font-size:0.8rem; color:var(--ds-text-muted);">Manage your preferences</p>
                             </div>
                             <div class="ds-settings-nav-group">
@@ -2255,6 +2433,9 @@
                                 </button>
                                 <button class="ds-settings-nav-item" onclick="switchSettingsPanel('profile')" data-settings-nav="profile">
                                     <i data-lucide="user"></i> Profile
+                                </button>
+                                <button class="ds-settings-nav-item" onclick="switchSettingsPanel('subscription'); if(typeof initSubscription==='function') initSubscription();" data-settings-nav="subscription">
+                                    <i data-lucide="credit-card"></i> Subscription &amp; Usage
                                 </button>
                             </div>
                             <div class="ds-settings-nav-group">
@@ -2295,13 +2476,14 @@
                         <!-- Settings Content Panels -->
                         <div class="ds-settings-content" id="settings-content-area">
                             <!-- Overview Panel (default) -->
+                            <div id="settings-panel-subscription" class="settings-panel" style="display:none;"><div id="subscription-root"></div></div>
                             <div id="settings-panel-overview" class="settings-panel">
                                 <div class="ds-settings-section">
                                     <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
                                         <a href="#" onclick="switchView('analytics'); return false;" style="font-size:0.8rem; color:var(--ds-text-muted);">Dashboard</a>
-                                        <span style="color:var(--ds-text-muted); font-size:0.7rem;">›</span>
+                                        <span style="color:var(--ds-text-muted); font-size:0.7rem;">/</span>
                                         <span style="font-size:0.8rem; color:var(--ds-text-secondary);">Settings</span>
-                                        <span style="color:var(--ds-text-muted); font-size:0.7rem;">›</span>
+                                        <span style="color:var(--ds-text-muted); font-size:0.7rem;">/</span>
                                         <span style="font-size:0.8rem; color:var(--ds-text);">Overview</span>
                                     </div>
                                     <h2>Overview</h2>
@@ -2376,9 +2558,9 @@
                                 <div class="ds-settings-section">
                                     <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
                                         <a href="#" onclick="switchView('analytics'); return false;" style="font-size:0.8rem; color:var(--ds-text-muted);">Dashboard</a>
-                                        <span style="color:var(--ds-text-muted); font-size:0.7rem;">›</span>
+                                        <span style="color:var(--ds-text-muted); font-size:0.7rem;">ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Âº</span>
                                         <span style="font-size:0.8rem; color:var(--ds-text-secondary);">Settings</span>
-                                        <span style="color:var(--ds-text-muted); font-size:0.7rem;">›</span>
+                                        <span style="color:var(--ds-text-muted); font-size:0.7rem;">ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Âº</span>
                                         <span style="font-size:0.8rem; color:var(--ds-text);">Appearance</span>
                                     </div>
                                     <h2>Appearance</h2>
@@ -2432,9 +2614,9 @@
                                 <div class="ds-settings-section">
                                     <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
                                         <a href="#" onclick="switchView('analytics'); return false;" style="font-size:0.8rem; color:var(--ds-text-muted);">Dashboard</a>
-                                        <span style="color:var(--ds-text-muted); font-size:0.7rem;">›</span>
+                                        <span style="color:var(--ds-text-muted); font-size:0.7rem;">ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Âº</span>
                                         <span style="font-size:0.8rem; color:var(--ds-text-secondary);">Settings</span>
-                                        <span style="color:var(--ds-text-muted); font-size:0.7rem;">›</span>
+                                        <span style="color:var(--ds-text-muted); font-size:0.7rem;">ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Âº</span>
                                         <span style="font-size:0.8rem; color:var(--ds-text);">Profile</span>
                                     </div>
                                     <h2>Profile</h2>
@@ -2469,7 +2651,7 @@
                                         </div>
                                         <div style="display:flex; gap:12px; padding-top:16px;">
                                             <button class="ds-btn ds-btn-primary" onclick="saveProfile()"><i data-lucide="check"></i> Save Changes</button>
-                                            <button class="ds-btn ds-btn-danger ds-btn-sm" onclick="handleLogout()"><i data-lucide="log-out"></i> Sign Out</button>
+                                            <button class="ds-btn ds-btn-danger ds-btn-sm" onclick="handleLogout()"><i data-lucide="log-out"></i> <span data-i18n="app_logout">Sign Out</span></button>
                                         </div>
                                     </div>
                                 </div>
@@ -2480,9 +2662,9 @@
                                 <div class="ds-settings-section">
                                     <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
                                         <a href="#" onclick="switchView('analytics'); return false;" style="font-size:0.8rem; color:var(--ds-text-muted);">Dashboard</a>
-                                        <span style="color:var(--ds-text-muted); font-size:0.7rem;">›</span>
+                                        <span style="color:var(--ds-text-muted); font-size:0.7rem;">ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Âº</span>
                                         <span style="font-size:0.8rem; color:var(--ds-text-secondary);">Settings</span>
-                                        <span style="color:var(--ds-text-muted); font-size:0.7rem;">›</span>
+                                        <span style="color:var(--ds-text-muted); font-size:0.7rem;">ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Âº</span>
                                         <span style="font-size:0.8rem; color:var(--ds-text);">Notifications</span>
                                     </div>
                                     <h2>Notifications</h2>
@@ -2601,9 +2783,9 @@
                                 <div class="ds-settings-section">
                                     <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
                                         <a href="#" onclick="switchView('analytics'); return false;" style="font-size:0.8rem; color:var(--ds-text-muted);">Dashboard</a>
-                                        <span style="color:var(--ds-text-muted); font-size:0.7rem;">›</span>
+                                        <span style="color:var(--ds-text-muted); font-size:0.7rem;">ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Âº</span>
                                         <span style="font-size:0.8rem; color:var(--ds-text-secondary);">Settings</span>
-                                        <span style="color:var(--ds-text-muted); font-size:0.7rem;">›</span>
+                                        <span style="color:var(--ds-text-muted); font-size:0.7rem;">ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Âº</span>
                                         <span style="font-size:0.8rem; color:var(--ds-text);">Synchronization</span>
                                     </div>
                                     <h2>Synchronization</h2>
@@ -2617,7 +2799,7 @@
                                                 <div class="ds-kpi-icon primary"><i data-lucide="radio"></i></div>
                                                 <div>
                                                     <div style="font-weight:600; font-size:0.85rem;">Traccar PostgreSQL (PC12)</div>
-                                                    <div style="font-size:0.78rem; color:var(--ds-text-muted);">port 5432, read-only — Vehicle positions &amp; events</div>
+                                                    <div style="font-size:0.78rem; color:var(--ds-text-muted);">port 5432, read-only - Vehicle positions &amp; events</div>
                                                 </div>
                                             </div>
                                             <span class="ds-badge online"><span class="ds-badge-dot"></span> Connected</span>
@@ -2629,7 +2811,7 @@
                                                 <div class="ds-kpi-icon success"><i data-lucide="database"></i></div>
                                                 <div>
                                                     <div style="font-weight:600; font-size:0.85rem;">Fleet AI SQLite (PC13)</div>
-                                                    <div style="font-size:0.78rem; color:var(--ds-text-muted);">planner.db — App data & KE tables</div>
+                                                    <div style="font-size:0.78rem; color:var(--ds-text-muted);">planner.db - App data & KE tables</div>
                                                 </div>
                                             </div>
                                             <span class="ds-badge online"><span class="ds-badge-dot"></span> Connected</span>
@@ -2640,7 +2822,7 @@
                                     <h3 style="font-size:0.9rem; font-weight:600; margin-bottom:12px;">Synchronization</h3>
                                     <div class="ds-settings-row">
                                         <div class="ds-settings-row-info">
-                                            <div class="ds-settings-row-label">Auto Sync (PC12 → PC13)</div>
+                                            <div class="ds-settings-row-label">Auto Sync (PC12 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ PC13)</div>
                                             <div class="ds-settings-row-desc">Automatically sync data every hour</div>
                                         </div>
                                         <label class="ds-toggle"><input type="checkbox" checked id="setting-auto-sync"><span class="ds-toggle-slider"></span></label>
@@ -2680,7 +2862,7 @@
                                                 <div class="ds-kpi-icon primary"><i data-lucide="radio"></i></div>
                                                 <div><div style="font-weight:600; font-size:0.9rem;">Traccar GPS Server</div><div style="font-size:0.8rem; color:var(--ds-text-muted);">OsmAnd protocol, Port 5055</div></div>
                                             </div>
-                                            <span class="ds-badge online"><span class="ds-badge-dot"></span> Active</span>
+                                            <span class="ds-badge online"><span class="ds-badge-dot"></span data-i18n="opt_active"> Active</span>
                                         </div>
                                     </div>
                                     <div class="ds-card">
@@ -2689,14 +2871,14 @@
                                                 <div class="ds-kpi-icon success"><i data-lucide="bot"></i></div>
                                                 <div><div style="font-weight:600; font-size:0.9rem;">AI Assistant</div><div style="font-size:0.8rem; color:var(--ds-text-muted);">LLM-powered fleet queries</div></div>
                                             </div>
-                                            <span class="ds-badge online"><span class="ds-badge-dot"></span> Active</span>
+                                            <span class="ds-badge online"><span class="ds-badge-dot"></span data-i18n="opt_active"> Active</span>
                                         </div>
                                     </div>
                                     <div class="ds-card">
                                         <div class="ds-card-body" style="display:flex; align-items:center; justify-content:space-between;">
                                             <div style="display:flex; align-items:center; gap:16px;">
                                                 <div class="ds-kpi-icon warning"><i data-lucide="database"></i></div>
-                                                <div><div style="font-weight:600; font-size:0.9rem;">MySQL Database</div><div style="font-size:0.8rem; color:var(--ds-text-muted);">PC12 Traccar DB — KE Tables</div></div>
+                                                <div><div style="font-weight:600; font-size:0.9rem;">MySQL Database</div><div style="font-size:0.8rem; color:var(--ds-text-muted);">PC12 Traccar DB - KE Tables</div></div>
                                             </div>
                                             <span class="ds-badge online"><span class="ds-badge-dot"></span> Connected</span>
                                         </div>
@@ -2762,7 +2944,7 @@
                 </div>
 
                 <!-- ============================================================ -->
-                <!-- USER GUIDE VIEW — Professional Documentation Layout -->
+                <!-- USER GUIDE VIEW - Professional Documentation Layout -->
                 <!-- ============================================================ -->
                 <div id="view-user-guide" class="sub-view hidden-view" style="height:calc(100vh - 60px); overflow:hidden;">
                     <div class="ds-guide-layout">
@@ -2812,14 +2994,14 @@
                                 </div>
                                 <h3 style="font-size:1rem; font-weight:600; margin-bottom:8px;">Key Modules</h3>
                                 <ul style="color:var(--ds-text-secondary); font-size:0.85rem; line-height:2; padding-left:20px;">
-                                    <li><strong>Dashboard</strong> — KPI cards, fleet status, operational analytics</li>
-                                    <li><strong>Live Map</strong> — Real-time GPS tracking with vehicle clustering</li>
-                                    <li><strong>Vehicle Intelligence</strong> — VIN decoder, detailed analytics, KE data</li>
-                                    <li><strong>Driver Management</strong> — Performance tracking, scoring, harsh events</li>
-                                    <li><strong>Fuel Analytics</strong> — Consumption tracking, cost analysis</li>
-                                    <li><strong>Maintenance Center</strong> — Service scheduling, health monitoring</li>
-                                    <li><strong>Reports</strong> — PDF reports, charts, CSV export</li>
-                                    <li><strong>AI Assistant</strong> — Natural language fleet queries</li>
+                                    <li><strong>Dashboard</strong> - KPI cards, fleet status, operational analytics</li>
+                                    <li><strong>Live Map</strong> - Real-time GPS tracking with vehicle clustering</li>
+                                    <li><strong>Vehicle Intelligence</strong> - VIN decoder, detailed analytics, KE data</li>
+                                    <li><strong>Driver Management</strong> - Performance tracking, scoring, harsh events</li>
+                                    <li><strong>Fuel Analytics</strong> - Consumption tracking, cost analysis</li>
+                                    <li><strong>Maintenance Center</strong> - Service scheduling, health monitoring</li>
+                                    <li><strong>Reports</strong> - PDF reports, charts, CSV export</li>
+                                    <li><strong>AI Assistant</strong> - Natural language fleet queries</li>
                                 </ul>
                             </div>
 
@@ -2840,9 +3022,9 @@
                                 <p style="color:var(--ds-text-secondary); font-size:0.85rem; line-height:1.7; margin-bottom:16px;">The dashboard provides an at-a-glance view of your entire fleet performance.</p>
                                 <h3 style="font-size:0.95rem; font-weight:600; margin-bottom:8px;">KPI Cards</h3>
                                 <ul style="color:var(--ds-text-secondary); font-size:0.85rem; line-height:2; padding-left:20px; margin-bottom:16px;">
-                                    <li><strong>Total Fleet Size</strong> — Total vehicles with online/offline breakdown</li>
-                                    <li><strong>Total Operations</strong> — Active and completed trips today</li>
-                                    <li><strong>Active Security Alerts</strong> — Unresolved alerts requiring attention</li>
+                                    <li><strong>Total Fleet Size</strong> - Total vehicles with online/offline breakdown</li>
+                                    <li><strong>Total Operations</strong> - Active and completed trips today</li>
+                                    <li><strong>Active Security Alerts</strong> - Unresolved alerts requiring attention</li>
                                 </ul>
                                 <h3 style="font-size:0.95rem; font-weight:600; margin-bottom:8px;">Fleet Status</h3>
                                 <p style="color:var(--ds-text-secondary); font-size:0.85rem; line-height:1.7;">The donut chart shows fleet connectivity status. The Operational Analytics section displays Fleet Availability, Utilization, and Trip Compliance with progress bars.</p>
@@ -2853,11 +3035,11 @@
                                 <h2 style="font-size:1.5rem; margin-bottom:12px;">Live Map</h2>
                                 <p style="color:var(--ds-text-secondary); font-size:0.85rem; line-height:1.7; margin-bottom:16px;">Real-time fleet tracking with vehicle markers, clusters, and status information.</p>
                                 <ul style="color:var(--ds-text-secondary); font-size:0.85rem; line-height:2; padding-left:20px;">
-                                    <li><strong>Vehicle Clustering</strong> — Nearby vehicles grouped automatically</li>
-                                    <li><strong>Status Colors</strong> — Green (online), Blue (moving), Yellow (idle), Red (offline)</li>
-                                    <li><strong>Click Vehicle</strong> — View details, driver, speed, last update</li>
-                                    <li><strong>Fleet Explorer</strong> — Search and filter vehicles from sidebar</li>
-                                    <li><strong>Back to Dashboard</strong> — Button at top-left to return</li>
+                                    <li><strong>Vehicle Clustering</strong> - Nearby vehicles grouped automatically</li>
+                                    <li><strong>Status Colors</strong> - Green (online), Blue (moving), Yellow (idle), Red (offline)</li>
+                                    <li><strong>Click Vehicle</strong> - View details, driver, speed, last update</li>
+                                    <li><strong>Fleet Explorer</strong> - Search and filter vehicles from sidebar</li>
+                                    <li><strong>Back to Dashboard</strong> - Button at top-left to return</li>
                                 </ul>
                             </div>
 
@@ -2865,11 +3047,11 @@
                                 <div style="margin-bottom:8px;"><span class="ds-chip">Modules</span></div>
                                 <h2 style="font-size:1.5rem; margin-bottom:12px;">Vehicle Intelligence</h2>
                                 <ul style="color:var(--ds-text-secondary); font-size:0.85rem; line-height:2; padding-left:20px;">
-                                    <li><strong>Vehicle List</strong> — All vehicles with status, plate, driver, fuel</li>
-                                    <li><strong>Search & Filter</strong> — By name, plate, or status</li>
-                                    <li><strong>VIN Decoder</strong> — Decode VIN for make/model info</li>
-                                    <li><strong>KE Data</strong> — MIS daily reports, GPS logs, fleet database</li>
-                                    <li><strong>IMEI Mapping</strong> — Device-to-vehicle mapping</li>
+                                    <li><strong>Vehicle List</strong> - All vehicles with status, plate, driver, fuel</li>
+                                    <li><strong>Search & Filter</strong> - By name, plate, or status</li>
+                                    <li><strong>VIN Decoder</strong> - Decode VIN for make/model info</li>
+                                    <li><strong>KE Data</strong> - MIS daily reports, GPS logs, fleet database</li>
+                                    <li><strong>IMEI Mapping</strong> - Device-to-vehicle mapping</li>
                                 </ul>
                             </div>
 
@@ -2877,10 +3059,10 @@
                                 <div style="margin-bottom:8px;"><span class="ds-chip">Modules</span></div>
                                 <h2 style="font-size:1.5rem; margin-bottom:12px;">Driver Management</h2>
                                 <ul style="color:var(--ds-text-secondary); font-size:0.85rem; line-height:2; padding-left:20px;">
-                                    <li><strong>Driver List</strong> — All drivers with role, status, vehicle</li>
-                                    <li><strong>Performance Score</strong> — 0-100 from safety + efficiency</li>
-                                    <li><strong>Harsh Events</strong> — Braking, acceleration, idling counts</li>
-                                    <li><strong>Assign Vehicle</strong> — Link driver to vehicle</li>
+                                    <li><strong>Driver List</strong> - All drivers with role, status, vehicle</li>
+                                    <li><strong>Performance Score</strong> - 0-100 from safety + efficiency</li>
+                                    <li><strong>Harsh Events</strong> - Braking, acceleration, idling counts</li>
+                                    <li><strong>Assign Vehicle</strong> - Link driver to vehicle</li>
                                 </ul>
                             </div>
 
@@ -2888,10 +3070,10 @@
                                 <div style="margin-bottom:8px;"><span class="ds-chip">Modules</span></div>
                                 <h2 style="font-size:1.5rem; margin-bottom:12px;">Fuel Analytics</h2>
                                 <ul style="color:var(--ds-text-secondary); font-size:0.85rem; line-height:2; padding-left:20px;">
-                                    <li><strong>Fuel Overview</strong> — Total consumption, cost, efficiency</li>
-                                    <li><strong>Vehicle Efficiency</strong> — Per-vehicle breakdown</li>
-                                    <li><strong>Transaction Log</strong> — Individual fuel records</li>
-                                    <li><strong>Live Fuel Prices</strong> — Scraped from PSO/OGRA</li>
+                                    <li><strong>Fuel Overview</strong> - Total consumption, cost, efficiency</li>
+                                    <li><strong>Vehicle Efficiency</strong> - Per-vehicle breakdown</li>
+                                    <li><strong>Transaction Log</strong> - Individual fuel records</li>
+                                    <li><strong>Live Fuel Prices</strong> - Scraped from PSO/OGRA</li>
                                 </ul>
                             </div>
 
@@ -2899,10 +3081,10 @@
                                 <div style="margin-bottom:8px;"><span class="ds-chip">Modules</span></div>
                                 <h2 style="font-size:1.5rem; margin-bottom:12px;">Maintenance Center</h2>
                                 <ul style="color:var(--ds-text-secondary); font-size:0.85rem; line-height:2; padding-left:20px;">
-                                    <li><strong>Vehicle Health</strong> — Overall fleet health score</li>
-                                    <li><strong>Service Schedule</strong> — Upcoming and overdue tasks</li>
-                                    <li><strong>Add Service</strong> — Create maintenance entry</li>
-                                    <li><strong>Workshop Integration</strong> — Workshop workload view</li>
+                                    <li><strong>Vehicle Health</strong> - Overall fleet health score</li>
+                                    <li><strong>Service Schedule</strong> - Upcoming and overdue tasks</li>
+                                    <li><strong>Add Service</strong> - Create maintenance entry</li>
+                                    <li><strong>Workshop Integration</strong> - Workshop workload view</li>
                                 </ul>
                             </div>
 
@@ -2910,10 +3092,10 @@
                                 <div style="margin-bottom:8px;"><span class="ds-chip">Modules</span></div>
                                 <h2 style="font-size:1.5rem; margin-bottom:12px;">Reports & Analytics</h2>
                                 <ul style="color:var(--ds-text-secondary); font-size:0.85rem; line-height:2; padding-left:20px;">
-                                    <li><strong>Fleet Report</strong> — Comprehensive performance summary</li>
-                                    <li><strong>Driver Report</strong> — Individual driver behavior</li>
-                                    <li><strong>Workshop Report</strong> — Technician & inventory analytics</li>
-                                    <li><strong>Export PDF</strong> — Download reports as PDF</li>
+                                    <li><strong>Fleet Report</strong> - Comprehensive performance summary</li>
+                                    <li><strong>Driver Report</strong> - Individual driver behavior</li>
+                                    <li><strong>Workshop Report</strong> - Technician & inventory analytics</li>
+                                    <li><strong>Export PDF</strong> - Download reports as PDF</li>
                                 </ul>
                             </div>
 
@@ -2921,9 +3103,9 @@
                                 <div style="margin-bottom:8px;"><span class="ds-chip">Advanced</span></div>
                                 <h2 style="font-size:1.5rem; margin-bottom:12px;">Planner & Rules</h2>
                                 <ul style="color:var(--ds-text-secondary); font-size:0.85rem; line-height:2; padding-left:20px;">
-                                    <li><strong>Templates</strong> — Create reusable maintenance templates</li>
-                                    <li><strong>Rules</strong> — Set auto-scheduling rules based on mileage/time</li>
-                                    <li><strong>Bulk Vehicle</strong> — Apply plans to multiple vehicles</li>
+                                    <li><strong>Templates</strong> - Create reusable maintenance templates</li>
+                                    <li><strong>Rules</strong> - Set auto-scheduling rules based on mileage/time</li>
+                                    <li><strong>Bulk Vehicle</strong> - Apply plans to multiple vehicles</li>
                                 </ul>
                             </div>
 
@@ -2931,9 +3113,9 @@
                                 <div style="margin-bottom:8px;"><span class="ds-chip">Advanced</span></div>
                                 <h2 style="font-size:1.5rem; margin-bottom:12px;">Workshop</h2>
                                 <ul style="color:var(--ds-text-secondary); font-size:0.85rem; line-height:2; padding-left:20px;">
-                                    <li><strong>Inventory</strong> — Spare parts management</li>
-                                    <li><strong>Technicians</strong> — Workload and performance tracking</li>
-                                    <li><strong>Stock Movements</strong> — Track parts in/out</li>
+                                    <li><strong>Inventory</strong> - Spare parts management</li>
+                                    <li><strong data-i18n="tab_technicians">Technicians</strong> - Workload and performance tracking</li>
+                                    <li><strong>Stock Movements</strong> - Track parts in/out</li>
                                 </ul>
                             </div>
 
@@ -2972,7 +3154,7 @@
                                 </div>
                                 <div class="ds-card" style="margin-bottom:12px; padding:16px;">
                                     <h4 style="font-size:0.9rem; font-weight:600; margin-bottom:8px;">How do I sync data manually?</h4>
-                                    <p style="font-size:0.85rem; color:var(--ds-text-secondary);">Go to Settings > Synchronization and click "Sync Now". This triggers PC12 → PC13 data sync from Traccar MySQL to Fleet AI SQLite.</p>
+                                    <p style="font-size:0.85rem; color:var(--ds-text-secondary);">Go to Settings > Synchronization and click "Sync Now". This triggers PC12 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ PC13 data sync from Traccar MySQL to Fleet AI SQLite.</p>
                                 </div>
                                 <div class="ds-card" style="margin-bottom:12px; padding:16px;">
                                     <h4 style="font-size:0.9rem; font-weight:600; margin-bottom:8px;">How do I add a new vehicle?</h4>
@@ -2984,7 +3166,7 @@
                 </div>
 
                 <!-- ============================================================ -->
-                <!-- LIVE MAP — Enterprise Fleet Operations Center (v2.0 Premium) -->
+                <!-- LIVE MAP - Enterprise Fleet Operations Center (v2.0 Premium) -->
                 <!-- ============================================================ -->
                 <div id="view-map" class="sub-view hidden-view">
                     <div class="lm-layout">
@@ -2992,7 +3174,7 @@
                             <button onclick="switchView('analytics')" style="padding:6px 14px; border-radius:8px; border:1px solid #dbe3ee; background:#fff; color:#64748b; font-size:0.78rem; cursor:pointer; font-weight:600; transition:0.15s; box-shadow:0 2px 8px rgba(0,0,0,0.08);" onmouseover="this.style.background='#f0f4ff'" onmouseout="this.style.background='#fff'">&#8592; Back to Dashboard</button>
                         </div>
 
-                        <!-- LEFT SIDEBAR — Fleet Explorer -->
+                        <!-- LEFT SIDEBAR - Fleet Explorer -->
                         <aside class="lm-sidebar" id="fleet-panel">
                             <div class="lm-sidebar-head">
                                 <h2>Fleet Explorer</h2>
@@ -3056,7 +3238,7 @@
 
                         <!-- MAP AREA -->
                         <main class="lm-map-area">
-                            <!-- Pure map canvas — stays inside rounded/clipped container -->
+                            <!-- Pure map canvas - stays inside rounded/clipped container -->
                             <div class="lm-map-container-inner">
                                 <div id="live-map"></div>
                             </div>
@@ -3275,8 +3457,8 @@
                         <div class="modal-body">
                             <!-- Amber Warning Banner Component -->
                             <div id="vinWarningBanner" class="vin-warning-banner vin-hidden" onclick="triggerManualVinEntry()">
-                              <span class="vin-warning-icon">âš ï¸</span>
-                              <span class="vin-warning-text">Vehicle Profile Incomplete â€” Add VIN to activate dynamic fuel costing and diagnostics.</span>
+                              <span class="vin-warning-icon">ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â</span>
+                              <span class="vin-warning-text">Vehicle Profile Incomplete -Ãƒâ€šÃ‚Â Add VIN to activate dynamic fuel costing and diagnostics.</span>
                             </div>
                             <div class="details-grid">
                                 <!-- Section 1: Basic Info -->
@@ -3303,7 +3485,7 @@
                                         <div class="info-field"><label>Fuel Level</label><span id="det-fuel">N/A</span></div>
                                         <div class="info-field"><label>Odometer</label><span id="det-odometer">0 km</span></div>
                                         <div class="info-field"><label>Altitude</label><span id="det-altitude">0 m</span></div>
-                                        <div class="info-field"><label>Course</label><span id="det-course">0Â°</span></div>
+                                        <div class="info-field"><label>Course</label><span id="det-course">0ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â°</span></div>
                                     </div>
                                 </div>
                                 <!-- Section 3: Status & Health -->
@@ -3463,7 +3645,7 @@
                 <div class="chat-history-sidebar" id="chat-history-sidebar">
                     <div class="history-header">
                         <span>Conversations</span>
-                        <button id="new-chat-btn" class="icon-btn-small" title="New Chat"><i data-lucide="plus"></i></button>
+                        <button id="new-chat-btn" class="icon-btn-small" title="New Chat" onclick="startNewChat()"><i data-lucide="plus"></i></button>
                     </div>
                     <div class="history-search">
                         <i data-lucide="search"></i>
@@ -3480,8 +3662,8 @@
                     <div class="chat-messages-area" id="chat-messages">
                         <div class="chat-welcome-state">
                             <div class="bot-avatar-glow"><div class="bot-avatar"><i data-lucide="bot"></i></div></div>
-                            <h2>Fleet Intelligence Assistant</h2>
-                            <p>DeepSeek-V4 | Real-time fleet data</p>
+                            <h2 data-i18n="ai_assistant_title">Fleet Intelligence Assistant</h2>
+                            <p>Live fleet data - Tables & charts</p>
                             <div class="welcome-suggestions">
                                 <button onclick="fillAndSend('How many vehicles are online right now?')"><i data-lucide="radio" style="width:12px;height:12px;"></i> Active vehicles</button>
                                 <button onclick="fillAndSend('Show fuel consumption today')"><i data-lucide="fuel" style="width:12px;height:12px;"></i> Fuel analysis</button>
@@ -3547,9 +3729,9 @@
         </div>
                 </div>
 
-                <!-- ═══ PROJECT TIMELINE VIEW ═══ -->
+                <!-- ÃƒÆ’Ã‚Â¢•Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢•Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢•Ãƒâ€šÃ‚Â PROJECT TIMELINE VIEW ÃƒÆ’Ã‚Â¢•Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢•Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢•Ãƒâ€šÃ‚Â -->
                 <div id="view-project-timeline" class="sub-view hidden-view" style="height:calc(100vh - 60px); overflow-y:auto;">
-                    <div class="fleet-v2-container" style="max-width:1100px; margin:0 auto; padding:40px 48px;">
+                    <div class="fleet-v2-container" style="max-width:1340px; margin:0 auto; padding:40px 48px;">
                         <!-- Back -->
                         <div style="margin-bottom:20px;">
                             <button onclick="switchView('analytics')" class="glass-btn secondary" style="display:inline-flex; align-items:center; gap:8px; padding:8px 16px; font-size:0.85rem; border-radius:10px; cursor:pointer;">
@@ -3565,7 +3747,7 @@
                                         <i data-lucide="git-branch" style="width:24px; height:24px; color:#fff;"></i>
                                     </div>
                                     <div>
-                                        <h1 style="font-family:'Space Grotesk'; font-size:1.8rem; font-weight:800; color:var(--fleet-text-main); margin:0;">Project Timeline</h1>
+                                        <h1 style="font-family:'Space Grotesk'; font-size:1.8rem; font-weight:800; color:var(--fleet-text-main); margin:0;" data-i18n="timeline_title">Project Timeline</h1>
                                         <p style="color:var(--fleet-text-sub); margin-top:2px; font-size:0.9rem;">Complete development history of Fleet AI Telematics Platform</p>
                                     </div>
                                 </div>
@@ -3610,7 +3792,15 @@
                     </div>
                 </div>
 
-                <script src="/static/script.js?v=11.15" defer></script>
+                <script src="/static/js/i18n.js" defer></script>
+<script src="/static/js/language-switcher.js" defer></script>
+<script src="/static/js/rta.js?v=6" defer></script>
+<script src="/static/js/geofence_eta.js?v=11" defer></script>
+<script src="/static/js/alerts_engine.js?v=3" defer></script>
+<script src="/static/js/fuel_intel.js?v=3" defer></script>
+<script src="/static/script.js?v=11.21" defer></script>
+                <script src="/static/js/workshop.js?v=101" defer></script>
+                <script src="/static/js/inspections.js?v=1" defer></script>
 
             </div><!-- /main-wrapper -->
 
@@ -3808,11 +3998,68 @@
             </div>
             <!-- Stats Bar -->
             <div id="replay-stats-bar" style="display:flex; gap:20px; padding:10px 24px; border-bottom:1px solid var(--fleet-border); flex-shrink:0; flex-wrap:wrap;"></div>
-            <!-- Map -->
-            <div style="flex:1; position:relative; min-height:420px;">
-                <div id="replay-map" style="width:100%; height:100%; min-height:420px;"></div>
+            <!-- Split Screen: Left Trip & ECO Driving Console + Right Speed-Colored Map -->
+            <div style="flex:1; display:flex; min-height:480px; overflow:hidden;">
+                <!-- LEFT: Trip & ECO Driving Panel -->
+                <div id="eco-trip-sidebar" style="width:380px; max-width:42%; border-right:1px solid var(--fleet-border); background:var(--fleet-card); display:flex; flex-direction:column; overflow:hidden; padding:14px 16px; gap:10px;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                        <select id="eco-trip-select" onchange="selectEcoTrip(this.value)" style="flex:1; padding:7px 10px; border-radius:8px; border:1px solid var(--fleet-border); background:var(--fleet-card); color:var(--fleet-text-main); font-size:12px; font-weight:700;">
+                            <option value="all">Full Range Summary</option>
+                        </select>
+                        <span id="eco-grade-pill" style="padding:5px 11px; border-radius:8px; font-size:12px; font-weight:800; background:#dcfce7; color:#15803d;">Style: A</span>
+                    </div>
+                    <!-- 4 Key Trip Metrics -->
+                    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px; background:rgba(148,163,184,0.08); padding:10px 8px; border-radius:10px; text-align:center;">
+                        <div><div style="font-size:10px; color:var(--fleet-text-sub);">Distance</div><div id="eco-m-dist" style="font-size:12px; font-weight:800; color:var(--fleet-text-main); margin-top:2px;">--</div></div>
+                        <div><div style="font-size:10px; color:var(--fleet-text-sub);">Drive Time</div><div id="eco-m-drive" style="font-size:12px; font-weight:800; color:var(--fleet-text-main); margin-top:2px;">--</div></div>
+                        <div><div style="font-size:10px; color:var(--fleet-text-sub);">Stop Time</div><div id="eco-m-stop" style="font-size:12px; font-weight:800; color:var(--fleet-text-main); margin-top:2px;">--</div></div>
+                        <div><div style="font-size:10px; color:var(--fleet-text-sub);">ECO Score</div><div id="eco-m-score" style="font-size:12px; font-weight:800; color:#10b981; margin-top:2px;">--</div></div>
+                    </div>
+                    <!-- Start -> End Route Box -->
+                    <div style="border:1px solid var(--fleet-border); border-radius:10px; padding:10px 12px; font-size:11px; display:flex; flex-direction:column; gap:8px;">
+                        <div style="display:flex; justify-content:space-between; gap:8px;"><span style="color:#10b981; font-weight:700;">&#9679; <span id="eco-start-addr">Start location</span></span><span id="eco-start-time" style="color:var(--fleet-text-sub); white-space:nowrap;">--</span></div>
+                        <div style="display:flex; justify-content:space-between; gap:8px;"><span style="color:#ef4444; font-weight:700;">&#9679; <span id="eco-end-addr">End location</span></span><span id="eco-end-time" style="color:var(--fleet-text-sub); white-space:nowrap;">--</span></div>
+                    </div>
+                    <!-- 3 Sub-Tabs: Overview | ECO Driving | Events -->
+                    <div style="display:flex; border-bottom:1px solid var(--fleet-border); gap:4px;">
+                        <button type="button" class="eco-subtab active" data-ecotab="overview" onclick="switchEcoSubtab('overview')" style="flex:1; padding:8px 6px; font-size:11px; font-weight:700; border:none; border-bottom:2px solid var(--brand-primary); background:transparent; color:var(--brand-primary); cursor:pointer;">Overview</button>
+                        <button type="button" class="eco-subtab" data-ecotab="eco" onclick="switchEcoSubtab('eco')" style="flex:1; padding:8px 6px; font-size:11px; font-weight:700; border:none; border-bottom:2px solid transparent; background:transparent; color:var(--fleet-text-sub); cursor:pointer;">ECO Driving</button>
+                        <button type="button" class="eco-subtab" data-ecotab="events" onclick="switchEcoSubtab('events')" style="flex:1; padding:8px 6px; font-size:11px; font-weight:700; border:none; border-bottom:2px solid transparent; background:transparent; color:var(--fleet-text-sub); cursor:pointer;">Events &amp; Speed</button>
+                    </div>
+                    <!-- Tab 1: Overview -->
+                    <div id="eco-tab-overview" style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:11px;">
+                        <div style="padding:8px; border-radius:8px; background:rgba(148,163,184,0.06);"><div style="color:var(--fleet-text-sub);">Trip Type</div><div id="eco-ov-type" style="font-weight:700; margin-top:2px;">Business</div></div>
+                        <div style="padding:8px; border-radius:8px; background:rgba(148,163,184,0.06);"><div style="color:var(--fleet-text-sub);">Driver</div><div id="eco-ov-driver" style="font-weight:700; margin-top:2px;">--</div></div>
+                        <div style="padding:8px; border-radius:8px; background:rgba(148,163,184,0.06);"><div style="color:var(--fleet-text-sub);">Avg Speed</div><div id="eco-ov-avgspd" style="font-weight:700; margin-top:2px;">-- km/h</div></div>
+                        <div style="padding:8px; border-radius:8px; background:rgba(148,163,184,0.06);"><div style="color:var(--fleet-text-sub);">Max Speed</div><div id="eco-ov-maxspd" style="font-weight:700; margin-top:2px;">-- km/h</div></div>
+                        <div style="padding:8px; border-radius:8px; background:rgba(148,163,184,0.06);"><div style="color:var(--fleet-text-sub);">Est. Fuel Used</div><div id="eco-ov-fuel" style="font-weight:700; margin-top:2px;">-- L</div></div>
+                        <div style="padding:8px; border-radius:8px; background:rgba(148,163,184,0.06);"><div style="color:var(--fleet-text-sub);">Avg Consumption</div><div id="eco-ov-l100" style="font-weight:700; margin-top:2px;">-- L/100km</div></div>
+                    </div>
+                    <!-- Tab 2: ECO Driving -->
+                    <div id="eco-tab-eco" style="display:none; flex-direction:column; gap:8px; font-size:11px;">
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                            <div style="padding:8px; border-radius:8px; border:1px solid var(--fleet-border);"><div style="color:var(--fleet-text-sub);">Overspeeding</div><div id="eco-ev-os" style="font-size:14px; font-weight:800; color:#ef4444;">0</div></div>
+                            <div style="padding:8px; border-radius:8px; border:1px solid var(--fleet-border);"><div style="color:var(--fleet-text-sub);">Harsh Braking</div><div id="eco-ev-hb" style="font-size:14px; font-weight:800; color:#f59e0b;">0</div></div>
+                            <div style="padding:8px; border-radius:8px; border:1px solid var(--fleet-border);"><div style="color:var(--fleet-text-sub);">Rapid Accel</div><div id="eco-ev-ha" style="font-size:14px; font-weight:800; color:#f59e0b;">0</div></div>
+                            <div style="padding:8px; border-radius:8px; border:1px solid var(--fleet-border);"><div style="color:var(--fleet-text-sub);">Harsh Cornering</div><div id="eco-ev-hc" style="font-size:14px; font-weight:800; color:#6366f1;">0</div></div>
+                        </div>
+                        <div id="eco-coaching-box" style="padding:10px; border-radius:8px; background:rgba(16,185,129,0.1); color:#047857; font-weight:600; line-height:1.4;">Load a route to inspect ECO Driving style.</div>
+                    </div>
+                    <!-- Tab 3: Events & Speed -->
+                    <div id="eco-tab-events" style="display:none; flex-direction:column; gap:6px; font-size:11px; flex:1; overflow-y:auto; max-height:310px; padding-right:4px;">
+                        <div id="eco-events-list" style="color:var(--fleet-text-sub);">No harsh driving events recorded in this trip.</div>
+                    </div>
+                </div>
+                <!-- RIGHT: Map Area -->
+                <div style="flex:1; position:relative; min-height:510px; overflow:hidden;">
+                    <div style="position:absolute; top:12px; right:12px; z-index:999; background:rgba(255,255,255,0.92); padding:6px 10px; border-radius:8px; font-size:10px; font-weight:700; display:flex; gap:10px; box-shadow:0 2px 8px rgba(0,0,0,0.12); color:#1e293b;">
+                        <span><span style="color:#10b981;">&#9632;</span> Eco (&le;80)</span>
+                        <span><span style="color:#f59e0b;">&#9632;</span> Fast (80-100)</span>
+                        <span><span style="color:#ef4444;">&#9632;</span> Overspeed (&gt;100)</span>
+                    </div>
+                    <div id="replay-map" style="width:100%; height:100%; min-height:480px;"></div>
                 <!-- Playback Controls Overlay -->
-                <div id="replay-controls" style="display:none; position:absolute; bottom:16px; left:50%; transform:translateX(-50%); background:var(--fleet-card); border:1px solid var(--fleet-border); border-radius:14px; padding:10px 20px; display:flex; align-items:center; gap:14px; box-shadow:0 8px 24px rgba(0,0,0,0.2); z-index:1000; backdrop-filter:blur(8px);">
+                <div id="replay-controls" style="display:none; position:absolute; bottom:14px; left:50%; transform:translateX(-50%); background:var(--fleet-card); border:1px solid var(--fleet-border); border-radius:14px; padding:10px 20px; display:flex; align-items:center; gap:14px; box-shadow:0 8px 24px rgba(0,0,0,0.2); z-index:1000; backdrop-filter:blur(8px);">
                     <button onclick="replayGoToStart()" title="Go to start" style="background:none; border:none; cursor:pointer; color:var(--fleet-text-sub);"><i data-lucide="skip-back" style="width:18px;"></i></button>
                     <button id="replay-play-btn" onclick="toggleReplayPlayback()" style="width:38px; height:38px; border-radius:50%; border:none; background:var(--brand-primary); color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center;">
                         <i data-lucide="play" id="replay-play-icon" style="width:16px;"></i>
@@ -3822,11 +4069,11 @@
                     <span id="replay-time-label" style="font-size:11px; color:var(--fleet-text-sub); min-width:130px; text-align:center; font-weight:600;">--</span>
                     <label style="font-size:11px; color:var(--fleet-text-sub);">Speed:</label>
                     <select id="replay-speed" style="font-size:11px; padding:4px 8px; border-radius:6px; border:1px solid var(--fleet-border); background:var(--fleet-card); color:var(--fleet-text-main);">
-                        <option value="1">1×</option>
-                        <option value="3">3×</option>
-                        <option value="10" selected>10×</option>
-                        <option value="30">30×</option>
-                        <option value="60">60×</option>
+                        <option value="1">1x</option>
+                        <option value="3">3x</option>
+                        <option value="10" selected>10x</option>
+                        <option value="30">30ÃƒÆ’Ã†â€™-</option>
+                        <option value="60">60ÃƒÆ’Ã†â€™-</option>
                     </select>
                 </div>
                 <!-- Loading/Empty State -->
@@ -3919,5 +4166,24 @@
         </div>
     </div>
 
+<script>document.addEventListener("DOMContentLoaded", function(){ if (typeof renderLanguageSwitcher === "function") { renderLanguageSwitcher("language-switcher"); } });</script>
+<script src="/static/js/subscription.js?v=20"></script>
+<script src="/static/js/settings_enterprise.js?v=4"></script>
+<script src="/static/js/driver_eco_polish.js?v=15"></script>
+<script src="/static/js/user_guide_complete.js?v=6"></script>
+<script src="/static/js/vehicles_attention.js?v=2" defer></script>
+<script src="/static/js/chat_drag.js?v=4" defer></script>
+<script src="/static/js/sidebar_rail.js?v=7" defer></script>
+<script src="/static/js/kpi_icons.js?v=4" defer></script>
+<script src="/static/js/kpi_unread_sync.js?v=1" defer></script>
+<script src="/static/js/fuel_org_sync.js?v=1" defer></script>
+<script src="/static/js/chat_charts.js?v=1" defer></script>
+<script src="/static/js/voice_whisper.js?v=1" defer></script>
+<script src="/static/js/chat_history_fix.js?v=2" defer></script>
+<script src="/static/js/chat_polish.js?v=2" defer></script>
+<script src="/static/js/login_lottie.js?v=13" defer></script>
 </body>
 </html>
+
+
+

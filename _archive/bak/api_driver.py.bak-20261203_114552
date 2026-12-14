@@ -1,0 +1,283 @@
+"""Driver-facing endpoints: profile, shift start/end, GPS forwarding and the job feed.
+
+Every route here is authenticated by `get_current_driver`, so the driver identity comes from
+the token and never from the request body. The job routes added in Phase C19 follow the same
+rule: the driver id is read off the token, so a driver can only ever reach their own jobs.
+"""
+
+import logging
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.auth_utils import get_current_driver
+from app.db import get_db
+from app.models.business import Driver
+from app.models.business_shift import Shift
+from app.models.business_vehicle import DriverVehicleAssignment, VehicleRegistry
+from app.schemas.driver import (
+    DriverProfileResponse,
+    LocationRequest,
+    LocationResponse,
+    ShiftCurrentResponse,
+    ShiftEndResponse,
+    ShiftHistoryItem,
+    ShiftHistoryResponse,
+    ShiftStartResponse,
+)
+from app.schemas.job import (
+    DriverJobListResponse,
+    DriverJobStatusUpdate,
+    JobResponse,
+    JobStatus,
+)
+from app.services.jobs import list_jobs_for_driver, update_driver_job_status
+
+log = logging.getLogger(__name__)
+
+router = APIRouter(tags=["driver"])
+
+
+async def _active_shift(db: AsyncSession, driver_id: int) -> Shift | None:
+    return (await db.execute(
+        select(Shift)
+        .where(Shift.driver_ref == driver_id, Shift.status == "active")
+        .order_by(Shift.started_at.desc())
+    )).scalars().first()
+
+
+@router.get("/profile", response_model=DriverProfileResponse)
+async def get_profile(
+    driver: Driver = Depends(get_current_driver),
+    db: AsyncSession = Depends(get_db),
+) -> DriverProfileResponse:
+    """The signed-in driver's own record plus the registration of their active vehicle."""
+    active_vehicle = (await db.execute(
+        select(VehicleRegistry.registration)
+        .join(
+            DriverVehicleAssignment,
+            DriverVehicleAssignment.vehicle_id == VehicleRegistry.id,
+        )
+        .where(
+            DriverVehicleAssignment.driver_id == driver.id,
+            DriverVehicleAssignment.status == "active",
+        )
+        # Admin assign closes the previous row, so at most one should be active; the newest
+        # wins if a bad write ever leaves two.
+        .order_by(DriverVehicleAssignment.assigned_at.desc())
+        .limit(1)
+    )).scalar_one_or_none()
+
+    return DriverProfileResponse(
+        driver_id=driver.id,
+        name=driver.name,
+        email=driver.email,
+        phone=driver.phone,
+        device_uniqueid=driver.device_uniqueid,
+        status=driver.status,
+        active_vehicle=active_vehicle,
+    )
+
+
+@router.post("/shift/start", response_model=ShiftStartResponse, status_code=201)
+async def start_shift(
+    driver: Driver = Depends(get_current_driver),
+    db: AsyncSession = Depends(get_db),
+) -> ShiftStartResponse:
+    if await _active_shift(db, driver.id) is not None:
+        raise HTTPException(status_code=400, detail="Shift already active")
+
+    shift = Shift(
+        driver_ref=driver.id,
+        driver_uniqueid=driver.device_uniqueid,
+        # The token is generated here, not trusted from the phone: shift_token is UNIQUE in
+        # business.shift, so a client-supplied value would let one device block another.
+        shift_token=int(datetime.now(timezone.utc).timestamp() * 1000),
+        status="active",
+    )
+    db.add(shift)
+    try:
+        await db.commit()
+    except IntegrityError as exc:
+        await db.rollback()
+        log.warning("[SHIFT] token collision driver_id=%s error=%s", driver.id, type(exc).__name__)
+        raise HTTPException(
+            status_code=409, detail="Concurrent shift start; retry the request"
+        ) from exc
+    await db.refresh(shift)
+    log.info("[SHIFT] started shift_id=%s driver_id=%s", shift.id, driver.id)
+    return ShiftStartResponse(
+        shift_id=shift.id, shift_token=shift.shift_token, started_at=shift.started_at
+    )
+
+
+@router.get("/shift/current", response_model=ShiftCurrentResponse)
+async def get_current_shift(
+    driver: Driver = Depends(get_current_driver),
+    db: AsyncSession = Depends(get_db),
+) -> ShiftCurrentResponse:
+    shift = await _active_shift(db, driver.id)
+    if shift is None:
+        return ShiftCurrentResponse(active=False, shift_id=None, started_at=None)
+    return ShiftCurrentResponse(active=True, shift_id=shift.id, started_at=shift.started_at)
+
+
+@router.get("/shift/history", response_model=ShiftHistoryResponse)
+async def get_shift_history(
+    limit: int = Query(default=20, ge=1, le=100),
+    driver: Driver = Depends(get_current_driver),
+    db: AsyncSession = Depends(get_db),
+) -> ShiftHistoryResponse:
+    """The signed-in driver's own shifts, newest first.
+
+    Scoped to `driver.id` from the token, so one driver can never read another's shifts.
+    """
+    shifts = (await db.execute(
+        select(Shift)
+        .where(Shift.driver_ref == driver.id)
+        .order_by(Shift.started_at.desc())
+        .limit(limit)
+    )).scalars().all()
+    return ShiftHistoryResponse(
+        shifts=[
+            ShiftHistoryItem(
+                id=shift.id,
+                started_at=shift.started_at,
+                ended_at=shift.ended_at,
+                status=shift.status,
+            )
+            for shift in shifts
+        ],
+        total=len(shifts),
+    )
+
+
+@router.post("/shift/end", response_model=ShiftEndResponse)
+async def end_shift(
+    driver: Driver = Depends(get_current_driver),
+    db: AsyncSession = Depends(get_db),
+) -> ShiftEndResponse:
+    shift = await _active_shift(db, driver.id)
+    if shift is None:
+        raise HTTPException(status_code=400, detail="No active shift")
+
+    shift.status = "ended"
+    shift.ended_at = datetime.now(timezone.utc)
+    await db.commit()
+    await db.refresh(shift)
+    log.info("[SHIFT] ended shift_id=%s driver_id=%s", shift.id, driver.id)
+    return ShiftEndResponse(shift_id=shift.id, ended_at=shift.ended_at)
+
+
+@router.post("/location", response_model=LocationResponse)
+async def send_location(
+    payload: LocationRequest,
+    request: Request,
+    driver: Driver = Depends(get_current_driver),
+    db: AsyncSession = Depends(get_db),
+) -> LocationResponse:
+    shift = await _active_shift(db, driver.id)
+    if shift is None:
+        raise HTTPException(status_code=400, detail="Start shift first")
+
+    forwarded = await request.app.state.traccar.send_position_osmand(
+        uniqueid=driver.device_uniqueid,
+        lat=payload.lat,
+        lon=payload.lon,
+        speed=payload.speed,
+        bearing=payload.bearing,
+    )
+    if not forwarded:
+        raise HTTPException(status_code=502, detail="Traccar unavailable")
+
+    # No local write: Traccar is the position store for this path.
+    return LocationResponse(status="forwarded", device_uniqueid=driver.device_uniqueid, shift_id=shift.id)
+
+
+@router.get("/jobs", response_model=DriverJobListResponse)
+async def list_my_jobs(
+    status: JobStatus | None = Query(default=None, description="Only jobs in this status"),
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    driver: Driver = Depends(get_current_driver),
+    db: AsyncSession = Depends(get_db),
+) -> DriverJobListResponse:
+    """The signed-in driver's own jobs, newest first.
+
+    Scoped to `driver.id` from the token, so the query can never return another driver's jobs.
+    """
+    result = await list_jobs_for_driver(
+        db, driver.id, status=status, limit=limit, offset=offset
+    )
+    return DriverJobListResponse(jobs=result["jobs"], total=result["total"])
+
+
+@router.put("/jobs/{job_id}/status", response_model=JobResponse)
+async def update_my_job_status(
+    job_id: int,
+    payload: DriverJobStatusUpdate,
+    driver: Driver = Depends(get_current_driver),
+    db: AsyncSession = Depends(get_db),
+) -> JobResponse:
+    """Move one of the driver's own jobs to a new status (accept, in_progress, completed…).
+
+    A job that is missing *or* belongs to someone else answers 404 rather than 403, so a
+    driver cannot probe the id space for other drivers' jobs.
+    """
+    job = await update_driver_job_status(
+        db, job_id, driver.id, status=payload.status, note=payload.note
+    )
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+    return JobResponse(**job)
+
+import re
+from typing import Optional
+from pydantic import BaseModel
+from sqlalchemy import text
+class MobileRegisterIn(BaseModel):
+    device_identifier: Optional[str] = ""; platform: Optional[str] = "android"; app_version: Optional[str] = ""
+async def _resolve_driver_vehicle(db: AsyncSession, driver: Driver):
+    sql = text("SELECT v.id AS reg_id, v.registration, v.make, v.model, COALESCE(v.traccar_device_id, d2.id) AS dev_id, COALESCE(d1.uniqueid, d2.uniqueid, :duid) AS uniqueid, COALESCE(d1.status, d2.status, \x27offline\x27) AS dev_status, COALESCE(d1.lastupdate, d2.lastupdate) AS lastupdate, p.latitude, p.longitude, COALESCE(p.speed,0)*1.852 AS speed_kmh, p.address, p.attributes FROM business.driver_vehicle_assignment dva JOIN business.vehicle_registry v ON v.id = dva.vehicle_id LEFT JOIN public.tc_devices d1 ON d1.id = v.traccar_device_id LEFT JOIN public.tc_devices d2 ON d2.uniqueid = :duid LEFT JOIN public.tc_positions p ON p.id = COALESCE(d1.positionid, d2.positionid) WHERE dva.driver_id = :did ORDER BY dva.id DESC LIMIT 1")
+    row = (await db.execute(sql, {"did": driver.id, "duid": driver.device_uniqueid or ""})).mappings().first()
+    if not row: return None
+    attr = row.get("attributes") or ""
+    ign = "\"ignition\":true" in attr.lower()
+    odo_m = re.search(r"\"totalDistance\"\s*:\s*([0-9]+(?:\.[0-9]+)?)", attr)
+    fuel_m = re.search(r"\"(?:fuel|fuelLevel|io87)\"\s*:\s*([0-9]+(?:\.[0-9]+)?)", attr)
+    odo_km = round(float(odo_m.group(1)) / 1000.0, 1) if odo_m else 0.0
+    fuel_val = round(float(fuel_m.group(1)), 1) if fuel_m else None
+    mdl = " ".join(x for x in (row.get("make"), row.get("model")) if x) or None
+    return {"device_id": int(row["dev_id"] or 0), "name": row["registration"], "uniqueid": row["uniqueid"] or "", "plate_number": row["registration"], "status": row["dev_status"] or "offline", "model": mdl, "last_update": row["lastupdate"].isoformat() if row.get("lastupdate") else None, "latitude": row["latitude"], "longitude": row["longitude"], "speed": round(float(row["speed_kmh"] or 0), 1), "address": row["address"], "odometer": odo_km, "ignition": ign, "fuel_level": fuel_val}
+@router.get("/vehicle")
+async def get_my_vehicle(driver: Driver = Depends(get_current_driver), db: AsyncSession = Depends(get_db)):
+    veh = await _resolve_driver_vehicle(db, driver)
+    return {"vehicle": veh, "position": veh or {}, "device_status": {"status": veh["status"] if veh else "unassigned"}}
+@router.get("/dashboard")
+async def get_my_dashboard(driver: Driver = Depends(get_current_driver), db: AsyncSession = Depends(get_db)):
+    veh = await _resolve_driver_vehicle(db, driver)
+    did = int(veh["device_id"]) if veh and veh.get("device_id") else 0
+    dist_km = max_spd = 0.0; drv_mins = idle_mins = 0
+    if did:
+        st = (await db.execute(text("SELECT COALESCE(MAX(speed)*1.852, 0) AS max_spd, COALESCE(SUM(CASE WHEN COALESCE(speed,0)*1.852 >= 3 THEN 1 ELSE 0 END), 0) AS mov_pts, COALESCE(SUM(CASE WHEN COALESCE(speed,0)*1.852 < 3 AND attributes LIKE \x27%\"ignition\":true%\x27 THEN 1 ELSE 0 END), 0) AS idle_pts, COALESCE((MAX((attributes::jsonb->>\x27totalDistance\x27)::numeric) - MIN((attributes::jsonb->>\x27totalDistance\x27)::numeric))/1000.0, 0) AS d_km FROM public.tc_positions WHERE deviceid = :did AND devicetime >= CURRENT_DATE"), {"did": did})).mappings().first()
+        if st: max_spd = round(float(st["max_spd"] or 0), 1); drv_mins = int(st["mov_pts"] or 0) * 2; idle_mins = int(st["idle_pts"] or 0) * 2; dist_km = round(float(st["d_km"] or 0), 1)
+    act_jobs = (await db.execute(text("SELECT COUNT(*) FROM business.jobs WHERE driver_id = :did AND status IN (\x27accepted\x27,\x27in_progress\x27,\x27arrived\x27)"), {"did": driver.id})).scalar() or 0
+    pend_jobs = (await db.execute(text("SELECT COUNT(*) FROM business.jobs WHERE driver_id = :did AND status = \x27assigned\x27"), {"did": driver.id})).scalar() or 0
+    wo_cnt = (await db.execute(text("SELECT COUNT(*) FROM work_orders WHERE driver_id = :did AND status NOT IN (\x27Completed\x27,\x27Cancelled\x27)"), {"did": driver.id})).scalar() or 0
+    unread = 0
+    try: unread = (await db.execute(text("SELECT COUNT(*) FROM business.alert_notifications WHERE is_read = FALSE AND (recipient = :dn OR vehicle_name = :vn)"), {"dn": driver.name or "", "vn": (veh["name"] if veh else "")})).scalar() or 0
+    except Exception: pass
+    return {"driver_id": driver.id, "vehicle": veh, "today_trips": 1 if dist_km > 0 else 0, "distance_today": dist_km, "driving_time": drv_mins, "idle_time": idle_mins, "max_speed": max_spd, "current_speed": veh["speed"] if veh else 0, "active_jobs": int(act_jobs), "pending_jobs": int(pend_jobs), "upcoming_maintenance": int(wo_cnt), "unread_notifications": int(unread), "data_sources": {"telemetry": "live_traccar"}}
+@router.post("/mobile/register")
+async def register_mobile_device(payload: MobileRegisterIn, driver: Driver = Depends(get_current_driver), db: AsyncSession = Depends(get_db)):
+    await db.execute(text("CREATE TABLE IF NOT EXISTS business.driver_mobile_devices (id SERIAL PRIMARY KEY, driver_id INT NOT NULL, device_identifier VARCHAR(120), platform VARCHAR(30), app_version VARCHAR(40), updated_at TIMESTAMP DEFAULT NOW())"))
+    ident = payload.device_identifier or driver.device_uniqueid or f"drv-{driver.id}"
+    mid = (await db.execute(text("INSERT INTO business.driver_mobile_devices (driver_id, device_identifier, platform, app_version, updated_at) VALUES (:did,:idn,:pl,:av,NOW()) RETURNING id"), {"did": driver.id, "idn": ident, "pl": payload.platform, "av": payload.app_version})).scalar_one()
+    await db.commit(); return {"success": True, "mobile_device_id": mid, "device_identifier": ident, "platform": payload.platform, "driver_id": driver.id}
+@router.get("/mobile/status")
+async def get_mobile_status(driver: Driver = Depends(get_current_driver), db: AsyncSession = Depends(get_db)):
+    sh = await _active_shift(db, driver.id)
+    return {"status": "ONLINE" if sh else "STANDBY", "message": "Shift active & GPS forwarding ready" if sh else "Start shift to stream live GPS"}

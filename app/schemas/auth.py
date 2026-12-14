@@ -39,3 +39,9 @@ class DriverLoginResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     driver_id: int
+    # Traccar credentials the phone needs to forward GPS to the OsmAnd listener (port 5055).
+    # All three are nullable: a driver provisioned before Traccar integration has no device,
+    # and the app treats a missing id as "skip forwarding" rather than an error.
+    traccar_device_id: int | None = None
+    traccar_unique_id: str | None = None
+    traccar_url: str | None = None

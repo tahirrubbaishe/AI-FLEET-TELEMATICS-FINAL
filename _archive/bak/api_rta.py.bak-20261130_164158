@@ -1,0 +1,141 @@
+import asyncio
+from datetime import date
+from typing import Optional
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.db import get_db
+from app.core.admin_ui import require_portal_session
+from app.services import live_vehicles
+
+router = APIRouter(prefix="/api/rta", tags=list(("Compliance",)), dependencies=list((Depends(require_portal_session),)))
+_rta_ready = False
+_rta_lock = asyncio.Lock()
+
+async def ensure_rta_tables(db: AsyncSession):
+    global _rta_ready
+    if _rta_ready: return
+    async with _rta_lock:
+        if _rta_ready: return
+        await db.execute(text("CREATE TABLE IF NOT EXISTS business.compliance_documents (id SERIAL PRIMARY KEY, entity_type VARCHAR(20) NOT NULL DEFAULT 'vehicle', device_id INTEGER, driver_id INTEGER, plate_or_name VARCHAR(120) NOT NULL, region_mode VARCHAR(10) NOT NULL DEFAULT 'PK', doc_type VARCHAR(60) NOT NULL, doc_number VARCHAR(80), authority VARCHAR(80), issue_date DATE, expiry_date DATE NOT NULL, fee_amount NUMERIC(12,2) DEFAULT 0, status VARCHAR(30) DEFAULT 'Valid', notes TEXT, created_at TIMESTAMP DEFAULT NOW())"))
+        await db.execute(text("CREATE TABLE IF NOT EXISTS business.mtag_transactions (id SERIAL PRIMARY KEY, device_id INTEGER, vehicle_name VARCHAR(120) NOT NULL, mtag_id VARCHAR(60), plaza_name VARCHAR(120) NOT NULL, corridor VARCHAR(80) DEFAULT 'M-2 Motorway', amount NUMERIC(10,2) NOT NULL DEFAULT 0, balance_after NUMERIC(12,2), tx_time TIMESTAMP DEFAULT NOW())"))
+        await db.execute(text("CREATE TABLE IF NOT EXISTS business.echallans (id SERIAL PRIMARY KEY, device_id INTEGER, vehicle_name VARCHAR(120) NOT NULL, challan_no VARCHAR(80) NOT NULL, authority VARCHAR(80) DEFAULT 'PSCA Safe City', violation_type VARCHAR(120) NOT NULL, location VARCHAR(150), fine_amount NUMERIC(10,2) NOT NULL DEFAULT 0, status VARCHAR(30) DEFAULT 'Unpaid', issued_at TIMESTAMP DEFAULT NOW(), paid_at TIMESTAMP)"))
+        await db.commit()
+        _rta_ready = True
+
+class ComplianceDocIn(BaseModel):
+    entity_type: str = "vehicle"
+    device_id: Optional[int] = None
+    driver_id: Optional[int] = None
+    plate_or_name: str
+    region_mode: str = "PK"
+    doc_type: str
+    doc_number: Optional[str] = ""
+    authority: Optional[str] = ""
+    issue_date: Optional[str] = None
+    expiry_date: str
+    fee_amount: float = 0
+    notes: Optional[str] = ""
+
+class MTagIn(BaseModel):
+    device_id: Optional[int] = None
+    vehicle_name: str
+    mtag_id: Optional[str] = ""
+    plaza_name: str
+    corridor: str = "M-2 Motorway"
+    amount: float
+    balance_after: Optional[float] = None
+
+class ChallanIn(BaseModel):
+    device_id: Optional[int] = None
+    vehicle_name: str
+    challan_no: str
+    authority: str = "PSCA Safe City"
+    violation_type: str
+    location: Optional[str] = ""
+    fine_amount: float
+    status: str = "Unpaid"
+
+@router.get("/options")
+async def get_rta_options(q: str = "", db: AsyncSession = Depends(get_db)):
+    term = f"%{q.strip()}%"
+    if q.strip():
+        v_res = await db.execute(text("SELECT id, name, uniqueid FROM public.tc_devices WHERE name ILIKE :q OR uniqueid ILIKE :q ORDER BY lastupdate DESC NULLS LAST LIMIT 50"), {"q": term})
+    else:
+        v_res = await db.execute(text("SELECT id, name, uniqueid FROM public.tc_devices ORDER BY lastupdate DESC NULLS LAST LIMIT 50"))
+    veh_list = list({"id": int(r.get("id")), "name": r.get("name") or r.get("uniqueid") or f"Device {r.get('id')}"} for r in v_res.mappings().all())
+    drv_res = await db.execute(text("SELECT id, name FROM business.driver ORDER BY name ASC LIMIT 200"))
+    return {"vehicles": veh_list, "drivers": list(dict(r) for r in drv_res.mappings().all())}
+
+@router.get("/summary")
+async def get_rta_summary(region: str = "PK", db: AsyncSession = Depends(get_db)):
+    await ensure_rta_tables(db)
+    docs_res = await db.execute(text("SELECT * FROM business.compliance_documents WHERE region_mode = :r ORDER BY expiry_date ASC"), {"r": region})
+    today = date.today()
+    expired = expiring_30 = valid = 0
+    enriched_docs = list()
+    for d in docs_res.mappings().all():
+        item = dict(d)
+        days_left = (item.get("expiry_date") - today).days if item.get("expiry_date") else 999
+        item["days_left"] = days_left
+        if days_left < 0: item["computed_status"] = "Expired"; expired += 1
+        elif days_left <= 30: item["computed_status"] = "Expiring Soon"; expiring_30 += 1
+        else: item["computed_status"] = "Valid"; valid += 1
+        enriched_docs.append(item)
+    mtags = list(dict(r) for r in (await db.execute(text("SELECT * FROM business.mtag_transactions ORDER BY tx_time DESC LIMIT 100"))).mappings().all())
+    challans = list(dict(r) for r in (await db.execute(text("SELECT * FROM business.echallans ORDER BY issued_at DESC LIMIT 100"))).mappings().all())
+    unpaid = list(c for c in challans if (c.get("status") or "").lower() != "paid")
+    return {"region": region, "kpis": {"total_docs": len(enriched_docs), "valid_docs": valid, "expiring_30d": expiring_30, "expired_docs": expired, "mtag_spend": round(sum(float(x.get("amount") or 0) for x in mtags), 2), "unpaid_challans": len(unpaid), "unpaid_fine_amount": round(sum(float(c.get("fine_amount") or 0) for c in unpaid), 2)}, "documents": enriched_docs, "mtag": mtags, "challans": challans}
+
+@router.post("/documents")
+async def create_compliance_doc(payload: ComplianceDocIn, db: AsyncSession = Depends(get_db)):
+    await ensure_rta_tables(db)
+    iss = date.fromisoformat(payload.issue_date) if payload.issue_date else None
+    exp = date.fromisoformat(payload.expiry_date)
+    res = await db.execute(text("INSERT INTO business.compliance_documents (entity_type, device_id, driver_id, plate_or_name, region_mode, doc_type, doc_number, authority, issue_date, expiry_date, fee_amount, notes) VALUES (:et, :did, :drid, :pn, :rm, :dt, :dn, :au, :iss, :exp, :fee, :nt) RETURNING id"), {"et": payload.entity_type, "did": payload.device_id, "drid": payload.driver_id, "pn": payload.plate_or_name, "rm": payload.region_mode, "dt": payload.doc_type, "dn": payload.doc_number, "au": payload.authority, "iss": iss, "exp": exp, "fee": payload.fee_amount, "nt": payload.notes})
+    new_id = res.scalar()
+    await db.commit()
+    return {"status": "created", "id": new_id}
+
+@router.delete("/documents/{doc_id}")
+async def delete_compliance_doc(doc_id: int, db: AsyncSession = Depends(get_db)):
+    await ensure_rta_tables(db)
+    await db.execute(text("DELETE FROM business.compliance_documents WHERE id = :id"), {"id": doc_id})
+    await db.commit()
+    return {"status": "deleted", "id": doc_id}
+
+@router.post("/dispatch-workshop/{doc_id}")
+async def dispatch_compliance_to_workshop(doc_id: int, db: AsyncSession = Depends(get_db)):
+    await ensure_rta_tables(db)
+    doc = (await db.execute(text("SELECT * FROM business.compliance_documents WHERE id = :id"), {"id": doc_id})).mappings().first()
+    if not doc: raise HTTPException(status_code=404, detail="Compliance record not found")
+    did = int(doc.get("device_id") or 0)
+    if not did: raise HTTPException(status_code=400, detail="Link a vehicle before dispatching to Workshop")
+    title = f"Compliance: {doc.get('doc_type')} ({doc.get('plate_or_name')})"
+    existing = (await db.execute(text("SELECT id, status FROM business.work_orders WHERE vehicle_id = :did AND title = :ttl AND status NOT IN ('Completed', 'Cancelled') ORDER BY id DESC LIMIT 1"), {"did": did, "ttl": title})).mappings().first()
+    if existing: return {"created": False, "work_order_id": existing.get("id"), "status": existing.get("status"), "message": f"WO-{existing.get('id')} ({existing.get('status')}) already active."}
+    wo_id = (await db.execute(text("INSERT INTO business.work_orders (vehicle_id, type, status, priority, title, description) VALUES (:did, 'Compliance', 'Pending', 'High', :ttl, :desc) RETURNING id"), {"did": did, "ttl": title, "desc": f"Dispatched from Compliance Center. Doc #{doc.get('doc_number') or 'N/A'}, Expiry: {doc.get('expiry_date')}"})).scalar()
+    await db.commit()
+    return {"created": True, "work_order_id": wo_id, "status": "Pending", "message": f"Created WO-{wo_id} in Workshop!"}
+
+@router.post("/mtag")
+async def add_mtag_tx(payload: MTagIn, db: AsyncSession = Depends(get_db)):
+    await ensure_rta_tables(db)
+    new_id = (await db.execute(text("INSERT INTO business.mtag_transactions (device_id, vehicle_name, mtag_id, plaza_name, corridor, amount, balance_after) VALUES (:did, :vn, :mid, :pl, :co, :am, :ba) RETURNING id"), {"did": payload.device_id, "vn": payload.vehicle_name, "mid": payload.mtag_id, "pl": payload.plaza_name, "co": payload.corridor, "am": payload.amount, "ba": payload.balance_after})).scalar()
+    await db.commit()
+    return {"status": "created", "id": new_id}
+
+@router.post("/echallans")
+async def add_echallan(payload: ChallanIn, db: AsyncSession = Depends(get_db)):
+    await ensure_rta_tables(db)
+    new_id = (await db.execute(text("INSERT INTO business.echallans (device_id, vehicle_name, challan_no, authority, violation_type, location, fine_amount, status) VALUES (:did, :vn, :cn, :au, :vt, :lo, :fa, :st) RETURNING id"), {"did": payload.device_id, "vn": payload.vehicle_name, "cn": payload.challan_no, "au": payload.authority, "vt": payload.violation_type, "lo": payload.location, "fa": payload.fine_amount, "st": payload.status})).scalar()
+    await db.commit()
+    return {"status": "created", "id": new_id}
+
+@router.patch("/echallans/{challan_id}/pay")
+async def mark_challan_paid(challan_id: int, db: AsyncSession = Depends(get_db)):
+    await ensure_rta_tables(db)
+    await db.execute(text("UPDATE business.echallans SET status = 'Paid', paid_at = NOW() WHERE id = :id"), {"id": challan_id})
+    await db.commit()
+    return {"status": "paid", "id": challan_id}

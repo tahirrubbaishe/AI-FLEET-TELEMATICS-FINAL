@@ -1,0 +1,45 @@
+﻿from typing import List, Optional
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel
+from sqlalchemy import text
+from app.db import SessionLocal
+from app.core.admin_ui import get_scoped_device_ids, require_portal_session
+
+coaching_router = APIRouter(prefix="/api/analytics/driver/coaching", tags=["driver-coaching"])
+
+class CoachingSendIn(BaseModel):
+    driver_id: Optional[int] = None
+    device_id: Optional[int] = None
+    driver_name: str = "Driver"
+    vehicle_name: str = "Vehicle"
+    category: str = "eco_driving"
+    message: str
+    channels: List[str] = ["driver_app", "alert_log"]
+async def ensure_coaching_table(db) -> None:
+    await db.execute(text("CREATE TABLE IF NOT EXISTS business.driver_coaching_logs (id SERIAL PRIMARY KEY, driver_id INT, device_id INT, driver_name VARCHAR(120), vehicle_name VARCHAR(120), category VARCHAR(50), message TEXT NOT NULL, channels VARCHAR(120), created_at TIMESTAMP DEFAULT NOW())"))
+    await db.commit()
+
+@coaching_router.post("/send")
+async def send_driver_coaching(body: CoachingSendIn, _: None = Depends(require_portal_session)):
+    sids = get_scoped_device_ids()
+    if sids is not None and len(sids) == 0: return {"logs": []}
+    async with SessionLocal() as db:
+        await ensure_coaching_table(db)
+        ch_str = ",".join(body.channels)
+        cid = (await db.execute(text("INSERT INTO business.driver_coaching_logs (driver_id, device_id, driver_name, vehicle_name, category, message, channels) VALUES (:did, :dev, :dn, :vn, :cat, :msg, :ch) RETURNING id"), {"did": body.driver_id, "dev": body.device_id, "dn": body.driver_name, "vn": body.vehicle_name, "cat": body.category, "msg": body.message, "ch": ch_str})).scalar()
+        if body.driver_id and "driver_app" in body.channels:
+            await db.execute(text("CREATE TABLE IF NOT EXISTS business.driver_messages (id SERIAL PRIMARY KEY, driver_id INT, driver_name VARCHAR(120), channel VARCHAR(40), sender VARCHAR(40), body TEXT, created_at TIMESTAMP DEFAULT NOW())"))
+            await db.execute(text("INSERT INTO business.driver_messages (driver_id, driver_name, channel, sender, body) VALUES (:did, :dn, 'Dispatch', 'dispatcher', :msg)"), {"did": body.driver_id, "dn": body.driver_name, "msg": f"[Eco-Driving Coaching] {body.message}"})
+        await db.execute(text("INSERT INTO business.alert_notifications (dedup_key, event_type, severity, vehicle_name, title, message, channels, recipient, delivery_status) VALUES (:dk, 'driver_coaching', 'info', :vn, :ttl, :msg, :ch, :dn, 'sent')"), {"dk": f"coach_{cid}", "vn": body.vehicle_name, "ttl": f"Driver Coaching: {body.driver_name}", "msg": body.message, "ch": ch_str, "dn": body.driver_name})
+        await db.commit()
+    return {"ok": True, "id": cid, "delivered_to": body.driver_name, "channels": body.channels}
+
+@coaching_router.get("/history")
+async def coaching_history(device_id: Optional[int] = None, _: None = Depends(require_portal_session)):
+    async with SessionLocal() as db:
+        await ensure_coaching_table(db)
+        if device_id:
+            rows = (await db.execute(text("SELECT * FROM business.driver_coaching_logs WHERE device_id = :d ORDER BY id DESC LIMIT 15"), {"d": device_id})).mappings().all()
+        else:
+            rows = (await db.execute(text("SELECT * FROM business.driver_coaching_logs WHERE (:sids_null OR device_id = ANY(:sids)) ORDER BY id DESC LIMIT 20"), {"sids_null": sids is None, "sids": sids or []})).mappings().all()
+    return {"logs": [dict(r) for r in rows]}

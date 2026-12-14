@@ -1,0 +1,1062 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import text
+from app.db import get_db
+from app.core.admin_ui import require_portal_session
+from app.services import live_vehicles
+from pydantic import BaseModel
+from typing import Optional, List
+from datetime import datetime
+import asyncio, math, re
+
+planner_router = APIRouter(dependencies=[Depends(require_portal_session)])
+_planner_ready = False
+_planner_lock = asyncio.Lock()
+
+
+def _slugify(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", (value or "").strip().lower()).strip("_") or "type_item"
+
+
+def _ser_dt(val):
+    return val.isoformat() if isinstance(val, datetime) else (str(val) if val is not None else None)
+
+
+async def ensure_planner_tables(db: AsyncSession):
+    global _planner_ready
+    if _planner_ready:
+        return
+    async with _planner_lock:
+        if _planner_ready:
+            return
+        await db.execute(text("SELECT pg_advisory_xact_lock(724002)"))
+        await db.execute(text("""
+            CREATE TABLE IF NOT EXISTS planner_types (
+                id SERIAL PRIMARY KEY, name VARCHAR NOT NULL, slug VARCHAR NOT NULL, category VARCHAR,
+                priority VARCHAR DEFAULT 'medium', default_interval_km DOUBLE PRECISION DEFAULT 0,
+                default_interval_days INTEGER DEFAULT 0, default_engine_hours DOUBLE PRECISION,
+                color VARCHAR DEFAULT '#3b82f6', description TEXT, is_system BOOLEAN DEFAULT FALSE,
+                is_active BOOLEAN DEFAULT TRUE, is_deleted BOOLEAN DEFAULT FALSE,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+        await db.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_planner_types_slug ON planner_types (LOWER(slug)) WHERE is_deleted = FALSE"))
+        await db.execute(text("""
+            CREATE TABLE IF NOT EXISTS planner_rules (
+                id SERIAL PRIMARY KEY, name VARCHAR NOT NULL, type_id INTEGER NOT NULL, description TEXT,
+                trigger_km DOUBLE PRECISION, trigger_days INTEGER, trigger_hours DOUBLE PRECISION,
+                trigger_manual BOOLEAN DEFAULT FALSE, grace_km DOUBLE PRECISION DEFAULT 0, grace_days INTEGER DEFAULT 0,
+                priority VARCHAR DEFAULT 'medium', rule_order INTEGER DEFAULT 0,
+                min_interval_km DOUBLE PRECISION, max_interval_km DOUBLE PRECISION,
+                min_interval_days INTEGER, max_interval_days INTEGER, is_active BOOLEAN DEFAULT TRUE,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+        await db.execute(text("""
+            CREATE TABLE IF NOT EXISTS planner_templates (
+                id SERIAL PRIMARY KEY, name VARCHAR NOT NULL, vehicle_category VARCHAR, description TEXT,
+                estimated_service_cost DOUBLE PRECISION, estimated_annual_maint DOUBLE PRECISION,
+                is_system BOOLEAN DEFAULT FALSE, is_active BOOLEAN DEFAULT TRUE, is_archived BOOLEAN DEFAULT FALSE,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+        await db.execute(text("""
+            CREATE TABLE IF NOT EXISTS planner_template_rules (
+                id SERIAL PRIMARY KEY, template_id INTEGER NOT NULL, rule_id INTEGER NOT NULL,
+                execution_order INTEGER DEFAULT 0, override_km DOUBLE PRECISION, override_days INTEGER,
+                override_hours DOUBLE PRECISION, override_priority VARCHAR, is_enabled BOOLEAN DEFAULT TRUE
+            );
+        """))
+        await db.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_planner_tmpl_rule ON planner_template_rules (template_id, rule_id)"))
+        await db.execute(text("""
+            CREATE TABLE IF NOT EXISTS planner_vehicle_plans (
+                id SERIAL PRIMARY KEY, device_id INTEGER NOT NULL, template_id INTEGER, name VARCHAR NOT NULL,
+                description TEXT, is_active BOOLEAN DEFAULT TRUE,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+        await db.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_planner_plan_device ON planner_vehicle_plans (device_id)"))
+        await db.execute(text("""
+            CREATE TABLE IF NOT EXISTS planner_plan_overrides (
+                id SERIAL PRIMARY KEY, plan_id INTEGER NOT NULL, rule_id INTEGER NOT NULL, type_id INTEGER NOT NULL,
+                override_km DOUBLE PRECISION, override_days INTEGER, override_hours DOUBLE PRECISION,
+                override_priority VARCHAR, is_enabled BOOLEAN DEFAULT TRUE, reason TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+        await db.execute(text("""
+            CREATE TABLE IF NOT EXISTS planner_history (
+                id SERIAL PRIMARY KEY, entity_type VARCHAR, entity_id INTEGER, field_name VARCHAR,
+                old_value TEXT, new_value TEXT, reason TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+        await db.execute(text("""
+            CREATE TABLE IF NOT EXISTS maintenance_logs (
+                id SERIAL PRIMARY KEY, device_id INTEGER NOT NULL, schedule_id INTEGER,
+                service_value DOUBLE PRECISION DEFAULT 0, service_type VARCHAR DEFAULT 'scheduled',
+                workshop_id INTEGER, technician VARCHAR, cost DOUBLE PRECISION DEFAULT 0,
+                notes TEXT, service_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+        await db.execute(text("""
+            CREATE TABLE IF NOT EXISTS planner_type_parts (
+                id SERIAL PRIMARY KEY,
+                type_id INTEGER NOT NULL,
+                part_id INTEGER NOT NULL,
+                quantity_required DOUBLE PRECISION DEFAULT 1,
+                notes TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+        await db.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_planner_type_part ON planner_type_parts (type_id, part_id)"))
+        cnt = (await db.execute(text("SELECT COUNT(*) FROM planner_types"))).scalar() or 0
+        if cnt == 0:
+            seeds = [
+                ("Oil Change", "oil_change", "engine", "high", 5000, 180, 250, "#3b82f6", "Engine oil and filter replacement"),
+                ("Brake Pads", "brake_pads", "brakes", "critical", 25000, 365, None, "#ef4444", "Front and rear brake pad replacement"),
+                ("Tire Rotation", "tire_rotation", "tires", "medium", 10000, 180, None, "#10b981", "Tire rotation and pressure balance"),
+                ("Transmission Fluid", "transmission_fluid", "transmission", "high", 40000, 730, None, "#8b5cf6", "Transmission fluid drain and refill"),
+                ("General Inspection", "general_inspection", "general", "medium", 10000, 90, None, "#06b6d4", "Multi-point safety inspection"),
+                ("Air Filter", "air_filter", "engine", "low", 15000, 365, 500, "#f59e0b", "Engine intake and cabin air filter"),
+                ("Spark Plugs", "spark_plugs", "engine", "medium", 30000, 730, None, "#6366f1", "Ignition spark plug replacement"),
+                ("Wheel Alignment", "wheel_alignment", "tires", "low", 15000, 365, None, "#14b8a6", "4-wheel alignment and suspension check"),
+            ]
+            for name, slug, cat, prio, km, days, hrs, color, desc in seeds:
+                await db.execute(text("""
+                    INSERT INTO planner_types (name, slug, category, priority, default_interval_km, default_interval_days, default_engine_hours, color, description, is_system, is_active, is_deleted)
+                    VALUES (:name, :slug, :cat, :prio, :km, :days, :hrs, :color, :desc, TRUE, TRUE, FALSE)
+                """), {"name": name, "slug": slug, "cat": cat, "prio": prio, "km": km, "days": days, "hrs": hrs, "color": color, "desc": desc})
+        rcnt = (await db.execute(text("SELECT COUNT(*) FROM planner_rules"))).scalar() or 0
+        if rcnt == 0:
+            trows = (await db.execute(text("SELECT id, name, default_interval_km, default_interval_days, default_engine_hours, priority FROM planner_types WHERE is_deleted = FALSE ORDER BY id"))).mappings().all()
+            for idx, tr in enumerate(trows):
+                await db.execute(text("""
+                    INSERT INTO planner_rules (name, type_id, description, trigger_km, trigger_days, trigger_hours, trigger_manual, grace_km, grace_days, priority, rule_order, is_active)
+                    VALUES (:name, :tid, :desc, :km, :days, :hrs, FALSE, 500, 7, :prio, :ord, TRUE)
+                """), {"name": f"Standard {tr['name']} Interval", "tid": tr["id"], "desc": f"Default rule for {tr['name']}", "km": tr["default_interval_km"] or None, "days": tr["default_interval_days"] or None, "hrs": tr["default_engine_hours"], "prio": tr["priority"] or "medium", "ord": idx + 1})
+        await db.commit()
+        _planner_ready = True
+
+
+async def _log_history(db: AsyncSession, et: str, eid: int, fn: str, ov, nv, rs: str = None):
+    await db.execute(text("INSERT INTO planner_history (entity_type, entity_id, field_name, old_value, new_value, reason) VALUES (:et, :eid, :fn, :ov, :nv, :rs)"),
+                     {"et": et, "eid": eid, "fn": fn, "ov": None if ov is None else str(ov), "nv": None if nv is None else str(nv), "rs": rs})
+
+
+class TypeCreate(BaseModel):
+    name: str
+    slug: Optional[str] = None
+    category: Optional[str] = None
+    priority: Optional[str] = "medium"
+    default_interval_km: Optional[float] = 0
+    default_interval_days: Optional[int] = 0
+    default_engine_hours: Optional[float] = None
+    color: Optional[str] = "#3b82f6"
+    description: Optional[str] = None
+
+
+class RuleCreate(BaseModel):
+    name: str
+    type_id: int
+    description: Optional[str] = None
+    trigger_km: Optional[float] = None
+    trigger_days: Optional[int] = None
+    trigger_hours: Optional[float] = None
+    trigger_manual: Optional[bool] = False
+    grace_km: Optional[float] = 0
+    grace_days: Optional[int] = 0
+    priority: Optional[str] = "medium"
+    rule_order: Optional[int] = 0
+    min_interval_km: Optional[float] = None
+    max_interval_km: Optional[float] = None
+    min_interval_days: Optional[int] = None
+    max_interval_days: Optional[int] = None
+    is_active: Optional[bool] = True
+
+
+class TemplateCreate(BaseModel):
+    name: str
+    vehicle_category: Optional[str] = None
+    description: Optional[str] = None
+    estimated_service_cost: Optional[float] = None
+    estimated_annual_maint: Optional[float] = None
+    is_active: Optional[bool] = True
+class TemplateRuleAssign(BaseModel):
+    rule_id: int
+    execution_order: Optional[int] = 0
+    override_km: Optional[float] = None
+    override_days: Optional[int] = None
+    override_hours: Optional[float] = None
+    override_priority: Optional[str] = None
+    is_enabled: Optional[bool] = True
+class PlanCreate(BaseModel):
+    device_id: int
+    name: str
+    description: Optional[str] = None
+    is_active: Optional[bool] = True
+    template_id: Optional[int] = None
+class PlanAssignTemplate(BaseModel):
+    device_id: int
+    template_id: int
+class PlanBulkAssign(BaseModel):
+    device_ids: List[int]
+    template_id: int
+class OverrideCreate(BaseModel):
+    rule_id: int
+    type_id: int
+    override_km: Optional[float] = None
+    override_days: Optional[int] = None
+    override_hours: Optional[float] = None
+    override_priority: Optional[str] = None
+    is_enabled: Optional[bool] = True
+    reason: Optional[str] = None
+class MaintenanceLogCreate(BaseModel):
+    device_id: int
+    schedule_id: Optional[int] = None
+    service_value: Optional[float] = 0
+    service_type: Optional[str] = "scheduled"
+    workshop_id: Optional[int] = None
+    technician: Optional[str] = ""
+    cost: Optional[float] = 0
+    notes: Optional[str] = ""
+
+
+@planner_router.get("/planner/types/summary")
+async def get_planner_types_summary(db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    r = (await db.execute(text("""
+    SELECT COUNT(*) FILTER (WHERE is_deleted=FALSE) AS total,
+    COUNT(*) FILTER (WHERE is_deleted=FALSE AND is_active=TRUE) AS active,
+    COUNT(*) FILTER (WHERE is_deleted=FALSE AND is_active=FALSE) AS inactive,
+    COUNT(*) FILTER (WHERE is_deleted=TRUE) AS deleted,
+    COUNT(*) FILTER (WHERE is_deleted=FALSE AND is_system=TRUE) AS system
+    FROM planner_types
+    """))).mappings().first()
+    return {k: int(r[k] or 0) for k in ("total", "active", "inactive", "deleted", "system")}
+
+
+@planner_router.get("/planner/types/categories")
+async def get_planner_type_categories(db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    rows = (await db.execute(text("SELECT DISTINCT LOWER(TRIM(category)) FROM planner_types WHERE category IS NOT NULL AND TRIM(category)<>'' AND is_deleted=FALSE ORDER BY 1"))).scalars().all()
+    return list(rows)
+
+
+@planner_router.get("/planner/types")
+async def get_planner_types(page: int = 1, page_size: int = 50, search: Optional[str] = None, category: Optional[str] = None, active_only: Optional[bool] = None, deleted_only: Optional[bool] = None, sort_by: str = "name", sort_order: str = "asc", db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    where, params = [], {}
+    if deleted_only is True:
+        where.append("is_deleted = TRUE")
+    else:
+        where.append("is_deleted = FALSE")
+        if active_only is True:
+            where.append("is_active = TRUE")
+        elif active_only is False:
+            where.append("is_active = FALSE")
+            if search and search.strip():
+                where.append("(LOWER(name) LIKE :q OR LOWER(slug) LIKE :q OR LOWER(COALESCE(category,'')) LIKE :q)")
+                params["q"] = f"%{search.strip().lower()}%"
+        if category and category.strip():
+                    where.append("LOWER(COALESCE(category,'')) = :cat")
+                    params["cat"] = category.strip().lower()
+    wsql = " WHERE " + " AND ".join(where) if where else ""
+    col = {"name": "name", "category": "category", "default_interval_km": "default_interval_km", "default_interval_days": "default_interval_days", "priority": "priority", "updated_at": "updated_at"}.get(sort_by, "name")
+    direction = "DESC" if str(sort_order).lower() == "desc" else "ASC"
+    total = (await db.execute(text(f"SELECT COUNT(*) FROM planner_types{wsql}"), params)).scalar() or 0
+    params.update({"limit": page_size, "offset": (page - 1) * page_size})
+    rows = (await db.execute(text(f"SELECT * FROM planner_types{wsql} ORDER BY {col} {direction} NULLS LAST, id ASC LIMIT :limit OFFSET :offset"), params)).mappings().all()
+    items = [{**dict(r), "created_at": _ser_dt(r["created_at"]), "updated_at": _ser_dt(r["updated_at"])} for r in rows]
+    return {"items": items, "total": int(total), "page": page, "total_pages": max(1, math.ceil(total / page_size))}
+
+
+@planner_router.get("/planner/types/{type_id}")
+async def get_planner_type_detail(type_id: int, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    r = (await db.execute(text("SELECT * FROM planner_types WHERE id = :id"), {"id": type_id})).mappings().first()
+    if not r:
+        raise HTTPException(status_code=404, detail="Maintenance type not found")
+    return {**dict(r), "created_at": _ser_dt(r["created_at"]), "updated_at": _ser_dt(r["updated_at"])}
+
+
+@planner_router.post("/planner/types")
+async def create_planner_type(body: TypeCreate, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    name = body.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Name is required")
+        slug = _slugify(body.slug or name)
+        if (await db.execute(text("SELECT id FROM planner_types WHERE LOWER(slug)=:s AND is_deleted=FALSE"), {"s": slug})).first():
+            slug = f"{slug}_{int(datetime.utcnow().timestamp())}"
+            r = (await db.execute(text("""
+            INSERT INTO planner_types (name, slug, category, priority, default_interval_km, default_interval_days, default_engine_hours, color, description, is_system, is_active, is_deleted)
+            VALUES (:name, :slug, :cat, :prio, :km, :days, :hrs, :color, :desc, FALSE, TRUE, FALSE) RETURNING *
+            """), {"name": name, "slug": slug, "cat": body.category.strip().lower() if body.category else None, "prio": body.priority or "medium", "km": body.default_interval_km or 0, "days": body.default_interval_days or 0, "hrs": body.default_engine_hours, "color": body.color or "#3b82f6", "desc": body.description})).mappings().first()
+    await _log_history(db, "type", r["id"], "type_created", None, name, "Created maintenance type")
+    await db.commit()
+    return {**dict(r), "created_at": _ser_dt(r["created_at"]), "updated_at": _ser_dt(r["updated_at"])}
+
+
+@planner_router.put("/planner/types/{type_id}")
+async def update_planner_type(type_id: int, body: TypeCreate, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    ex = (await db.execute(text("SELECT * FROM planner_types WHERE id=:id"), {"id": type_id})).mappings().first()
+    if not ex:
+        raise HTTPException(status_code=404, detail="Maintenance type not found")
+        name = body.name.strip()
+        r = (await db.execute(text("""
+        UPDATE planner_types SET name=:name, slug=:slug, category=:cat, priority=:prio, default_interval_km=:km, default_interval_days=:days, default_engine_hours=:hrs, color=:color, description=:desc, updated_at=CURRENT_TIMESTAMP WHERE id=:id RETURNING *
+        """), {"id": type_id, "name": name, "slug": _slugify(body.slug or ex["slug"] or name), "cat": body.category.strip().lower() if body.category else None, "prio": body.priority or "medium", "km": body.default_interval_km or 0, "days": body.default_interval_days or 0, "hrs": body.default_engine_hours, "color": body.color or "#3b82f6", "desc": body.description})).mappings().first()
+    await _log_history(db, "type", type_id, "type_updated", ex["name"], name, "Updated maintenance type")
+    await db.commit()
+    return {**dict(r), "created_at": _ser_dt(r["created_at"]), "updated_at": _ser_dt(r["updated_at"])}
+
+
+@planner_router.delete("/planner/types/{type_id}")
+async def delete_planner_type(type_id: int, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    ex = (await db.execute(text("SELECT id, name, is_system FROM planner_types WHERE id=:id"), {"id": type_id})).mappings().first()
+    if not ex:
+        raise HTTPException(status_code=404, detail="Maintenance type not found")
+        if ex["is_system"]:
+            raise HTTPException(status_code=400, detail="System maintenance types cannot be deleted")
+            await db.execute(text("UPDATE planner_types SET is_deleted=TRUE, is_active=FALSE, updated_at=CURRENT_TIMESTAMP WHERE id=:id"), {"id": type_id})
+    await _log_history(db, "type", type_id, "type_deleted", ex["name"], "deleted", "Soft-deleted maintenance type")
+    await db.commit()
+    return {"status": "deleted", "id": type_id}
+
+
+@planner_router.patch("/planner/types/{type_id}/restore")
+async def restore_planner_type(type_id: int, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    await db.execute(text("UPDATE planner_types SET is_deleted=FALSE, is_active=TRUE, updated_at=CURRENT_TIMESTAMP WHERE id=:id"), {"id": type_id})
+    await _log_history(db, "type", type_id, "type_restored", "deleted", "active", "Restored type")
+    await db.commit()
+    return {"status": "restored", "id": type_id}
+
+
+@planner_router.patch("/planner/types/{type_id}/activate")
+async def activate_planner_type(type_id: int, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    await db.execute(text("UPDATE planner_types SET is_active=TRUE, updated_at=CURRENT_TIMESTAMP WHERE id=:id"), {"id": type_id})
+    await _log_history(db, "type", type_id, "type_status", "inactive", "active", "Activated type")
+    await db.commit()
+    return {"status": "active", "id": type_id}
+
+
+@planner_router.patch("/planner/types/{type_id}/deactivate")
+async def deactivate_planner_type(type_id: int, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    await db.execute(text("UPDATE planner_types SET is_active=FALSE, updated_at=CURRENT_TIMESTAMP WHERE id=:id"), {"id": type_id})
+    await _log_history(db, "type", type_id, "type_status", "active", "inactive", "Deactivated type")
+    await db.commit()
+    return {"status": "inactive", "id": type_id}
+
+
+@planner_router.get("/planner/rules")
+async def get_planner_rules(page: int = 1, page_size: int = 200, active_only: Optional[bool] = None, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    wsql = " WHERE r.is_active = TRUE" if active_only is True else ""
+    total = (await db.execute(text(f"SELECT COUNT(*) FROM planner_rules r{wsql}"))).scalar() or 0
+    rows = (await db.execute(text(f"SELECT r.*, t.name AS type_name FROM planner_rules r LEFT JOIN planner_types t ON t.id = r.type_id{wsql} ORDER BY r.rule_order ASC, r.id ASC LIMIT :limit OFFSET :offset"), {"limit": page_size, "offset": (page - 1) * page_size})).mappings().all()
+    items = [{**dict(r), "created_at": _ser_dt(r["created_at"]), "updated_at": _ser_dt(r["updated_at"])} for r in rows]
+    return {"items": items, "total": int(total)}
+
+
+@planner_router.post("/planner/rules")
+async def create_planner_rule(body: RuleCreate, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    r = (await db.execute(text("""INSERT INTO planner_rules (name, type_id, description, trigger_km, trigger_days, trigger_hours, trigger_manual, grace_km, grace_days, priority, rule_order, min_interval_km, max_interval_km, min_interval_days, max_interval_days, is_active)
+    VALUES (:name, :tid, :desc, :tkm, :tdays, :thrs, :tman, :gkm, :gdays, :prio, :ord, :minkm, :maxkm, :mind, :maxd, :act) RETURNING *
+    """), {"name": body.name.strip(), "tid": body.type_id, "desc": body.description, "tkm": body.trigger_km, "tdays": body.trigger_days, "thrs": body.trigger_hours, "tman": bool(body.trigger_manual), "gkm": body.grace_km or 0, "gdays": body.grace_days or 0, "prio": body.priority or "medium", "ord": body.rule_order or 0, "minkm": body.min_interval_km, "maxkm": body.max_interval_km, "mind": body.min_interval_days, "maxd": body.max_interval_days, "act": True if body.is_active is None else bool(body.is_active)})).mappings().first()
+    await _log_history(db, "rule", r["id"], "rule_created", None, r["name"], "Created rule")
+    await db.commit()
+    return {**dict(r), "created_at": _ser_dt(r["created_at"]), "updated_at": _ser_dt(r["updated_at"])}
+@planner_router.put("/planner/rules/{rule_id}")
+async def update_planner_rule(rule_id: int, body: RuleCreate, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    ex = (await db.execute(text("SELECT * FROM planner_rules WHERE id=:id"), {"id": rule_id})).mappings().first()
+    if not ex:
+        raise HTTPException(status_code=404, detail="Rule not found")
+        r = (await db.execute(text("""
+        UPDATE planner_rules SET name=:name, type_id=:tid, description=:desc, trigger_km=:tkm, trigger_days=:tdays, trigger_hours=:thrs, trigger_manual=:tman, grace_km=:gkm, grace_days=:gdays, priority=:prio, rule_order=:ord, min_interval_km=:minkm, max_interval_km=:maxkm, min_interval_days=:mind, max_interval_days=:maxd, is_active=:act, updated_at=CURRENT_TIMESTAMP WHERE id=:id RETURNING *
+        """), {"id": rule_id, "name": body.name.strip(), "tid": body.type_id, "desc": body.description, "tkm": body.trigger_km, "tdays": body.trigger_days, "thrs": body.trigger_hours, "tman": bool(body.trigger_manual), "gkm": body.grace_km or 0, "gdays": body.grace_days or 0, "prio": body.priority or "medium", "ord": body.rule_order or 0, "minkm": body.min_interval_km, "maxkm": body.max_interval_km, "mind": body.min_interval_days, "maxd": body.max_interval_days, "act": True if body.is_active is None else bool(body.is_active)})).mappings().first()
+    await _log_history(db, "rule", rule_id, "rule_updated", ex["name"], r["name"], "Updated rule")
+    await db.commit()
+    return {**dict(r), "created_at": _ser_dt(r["created_at"]), "updated_at": _ser_dt(r["updated_at"])}
+@planner_router.delete("/planner/rules/{rule_id}")
+async def delete_planner_rule(rule_id: int, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    ex = (await db.execute(text("SELECT id, name FROM planner_rules WHERE id=:id"), {"id": rule_id})).mappings().first()
+    if not ex:
+        raise HTTPException(status_code=404, detail="Rule not found")
+        await db.execute(text("DELETE FROM planner_template_rules WHERE rule_id=:id"), {"id": rule_id})
+        await db.execute(text("DELETE FROM planner_plan_overrides WHERE rule_id=:id"), {"id": rule_id})
+        await db.execute(text("DELETE FROM planner_rules WHERE id=:id"), {"id": rule_id})
+    await _log_history(db, "rule", rule_id, "rule_deleted", ex["name"], None, "Deleted rule")
+    await db.commit()
+    return {"status": "deleted", "id": rule_id}
+
+
+@planner_router.post("/planner/templates/seed")
+async def seed_planner_templates(db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    if (await db.execute(text("SELECT COUNT(*) FROM planner_templates"))).scalar() > 0:
+        return {"seeded": 0}
+    rules = (await db.execute(text("SELECT id FROM planner_rules WHERE is_active = TRUE ORDER BY id"))).scalars().all()
+    defaults = [
+    ("Standard Light Vehicle Plan", "Car", "Preventive maintenance schedule for passenger cars", 8500, 34000, rules[:5]),
+    ("Heavy Truck Fleet Plan", "Heavy Truck", "High-mileage maintenance for commercial trucks", 25000, 120000, rules),
+    ("Delivery Van & Pickup Plan", "Van", "Routine urban fleet maintenance for vans and pickups", 12000, 48000, rules[:6]),
+    ]
+    for name, cat, desc, sc, ac, rlist in defaults:
+        trow = (await db.execute(text("INSERT INTO planner_templates (name, vehicle_category, description, estimated_service_cost, estimated_annual_maint, is_system, is_active, is_archived) VALUES (:n,:c,:d,:s,:a,TRUE,TRUE,FALSE) RETURNING id"),
+        {"n": name, "c": cat, "d": desc, "s": sc, "a": ac})).mappings().first()
+        for idx, rid in enumerate(rlist):
+            await db.execute(text("INSERT INTO planner_template_rules (template_id, rule_id, execution_order, is_enabled) VALUES (:tid,:rid,:ord,TRUE) ON CONFLICT DO NOTHING"),
+            {"tid": trow["id"], "rid": rid, "ord": idx})
+    await _log_history(db, "template", 0, "templates_seeded", None, "3 templates", "Seeded default templates")
+    await db.commit()
+    return {"seeded": len(defaults)}
+
+
+@planner_router.get("/planner/validate")
+async def validate_planner_templates(db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    empty = (await db.execute(text("SELECT t.id FROM planner_templates t WHERE NOT EXISTS (SELECT 1 FROM planner_template_rules tr WHERE tr.template_id = t.id)"))).scalars().all()
+    if empty:
+        rules = (await db.execute(text("SELECT id FROM planner_rules WHERE is_active = TRUE ORDER BY id LIMIT 4"))).scalars().all()
+        for tid in empty:
+            for idx, rid in enumerate(rules):
+                await db.execute(text("INSERT INTO planner_template_rules (template_id, rule_id, execution_order, is_enabled) VALUES (:tid,:rid,:ord,TRUE) ON CONFLICT DO NOTHING"), {"tid": tid, "rid": rid, "ord": idx})
+    await db.commit()
+    return {"valid": True, "repaired": len(empty)}
+
+
+@planner_router.get("/planner/templates")
+async def get_planner_templates(page: int = 1, page_size: int = 50, search: Optional[str] = None, category: Optional[str] = None, status: str = "all", active_only: Optional[bool] = None, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    where, params = [], {}
+    if active_only is True or status == "active":
+        where.append("t.is_active = TRUE AND t.is_archived = FALSE")
+    elif status == "inactive":
+        where.append("t.is_active = FALSE AND t.is_archived = FALSE")
+    elif status == "archived":
+        where.append("t.is_archived = TRUE")
+        if search and search.strip():
+            where.append("(LOWER(t.name) LIKE :q OR LOWER(COALESCE(t.description,'')) LIKE :q)")
+            params["q"] = f"%{search.strip().lower()}%"
+        if category and category.strip():
+                where.append("LOWER(COALESCE(t.vehicle_category,'')) = :cat")
+                params["cat"] = category.strip().lower()
+    wsql = " WHERE " + " AND ".join(where) if where else ""
+    total = (await db.execute(text(f"SELECT COUNT(*) FROM planner_templates t{wsql}"), params)).scalar() or 0
+    params.update({"limit": page_size, "offset": (page - 1) * page_size})
+    rows = (await db.execute(text(f"""
+                SELECT t.*,
+                COALESCE((SELECT COUNT(*) FROM planner_template_rules tr WHERE tr.template_id = t.id), 0) AS rule_count,
+                COALESCE((SELECT COUNT(*) FROM planner_vehicle_plans vp WHERE vp.template_id = t.id AND vp.is_active = TRUE), 0) AS vehicle_count
+                FROM planner_templates t{wsql} ORDER BY t.id ASC LIMIT :limit OFFSET :offset
+                """), params)).mappings().all()
+    cats = (await db.execute(text("SELECT DISTINCT vehicle_category FROM planner_templates WHERE vehicle_category IS NOT NULL AND TRIM(vehicle_category)<>'' ORDER BY 1"))).scalars().all()
+    items = [{**dict(r), "category": r["vehicle_category"], "created_at": _ser_dt(r["created_at"]), "updated_at": _ser_dt(r["updated_at"])} for r in rows]
+    return {"items": items, "total": int(total), "page": page, "total_pages": max(1, math.ceil(total / page_size)), "categories": list(cats)}
+
+
+@planner_router.get("/planner/templates/{template_id}")
+async def get_planner_template_detail(template_id: int, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    trow = (await db.execute(text("SELECT t.*, COALESCE((SELECT COUNT(*) FROM planner_vehicle_plans vp WHERE vp.template_id = t.id AND vp.is_active = TRUE), 0) AS vehicle_count FROM planner_templates t WHERE t.id = :id"), {"id": template_id})).mappings().first()
+    if not trow:
+        raise HTTPException(status_code=404, detail="Template not found")
+    rrows = (await db.execute(text("""
+        SELECT tr.*, r.name AS rule_name, r.type_id, r.trigger_km, r.trigger_days, r.trigger_hours, r.priority, ty.name AS type_name
+        FROM planner_template_rules tr JOIN planner_rules r ON r.id = tr.rule_id LEFT JOIN planner_types ty ON ty.id = r.type_id
+        WHERE tr.template_id = :tid ORDER BY tr.execution_order ASC, tr.id ASC
+        """), {"tid": template_id})).mappings().all()
+    rules = [{"id": rr["id"], "rule_id": rr["rule_id"], "execution_order": rr["execution_order"], "override_km": rr["override_km"], "override_days": rr["override_days"], "override_hours": rr["override_hours"], "override_priority": rr["override_priority"], "is_enabled": rr["is_enabled"], "rule": {"id": rr["rule_id"], "name": rr["rule_name"], "type_id": rr["type_id"], "type_name": rr["type_name"], "trigger_km": rr["trigger_km"], "trigger_days": rr["trigger_days"], "trigger_hours": rr["trigger_hours"], "priority": rr["priority"]}} for rr in rrows]
+    vrows = (await db.execute(text("SELECT id, device_id, name, is_active FROM planner_vehicle_plans WHERE template_id = :tid ORDER BY id DESC"), {"tid": template_id})).mappings().all()
+    return {**dict(trow), "created_at": _ser_dt(trow["created_at"]), "updated_at": _ser_dt(trow["updated_at"]), "rules": rules, "vehicles": [dict(v) for v in vrows]}
+
+
+@planner_router.post("/planner/templates")
+async def create_planner_template(body: TemplateCreate, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    r = (await db.execute(text("INSERT INTO planner_templates (name, vehicle_category, description, estimated_service_cost, estimated_annual_maint, is_system, is_active, is_archived) VALUES (:n,:c,:d,:s,:a,FALSE,:act,FALSE) RETURNING *"),
+    {"n": body.name.strip(), "c": body.vehicle_category, "d": body.description, "s": body.estimated_service_cost, "a": body.estimated_annual_maint, "act": True if body.is_active is None else bool(body.is_active)})).mappings().first()
+    await _log_history(db, "template", r["id"], "template_created", None, r["name"], "Created template")
+    await db.commit()
+    return {**dict(r), "created_at": _ser_dt(r["created_at"]), "updated_at": _ser_dt(r["updated_at"])}
+
+
+@planner_router.put("/planner/templates/{template_id}")
+async def update_planner_template(template_id: int, body: TemplateCreate, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    ex = (await db.execute(text("SELECT * FROM planner_templates WHERE id=:id"), {"id": template_id})).mappings().first()
+    if not ex:
+        raise HTTPException(status_code=404, detail="Template not found")
+        r = (await db.execute(text("UPDATE planner_templates SET name=:n, vehicle_category=:c, description=:d, estimated_service_cost=:s, estimated_annual_maint=:a, is_active=:act, updated_at=CURRENT_TIMESTAMP WHERE id=:id RETURNING *"),
+        {"id": template_id, "n": body.name.strip(), "c": body.vehicle_category, "d": body.description, "s": body.estimated_service_cost, "a": body.estimated_annual_maint, "act": True if body.is_active is None else bool(body.is_active)})).mappings().first()
+    await _log_history(db, "template", template_id, "template_updated", ex["name"], r["name"], "Updated template")
+    await db.commit()
+    return {**dict(r), "created_at": _ser_dt(r["created_at"]), "updated_at": _ser_dt(r["updated_at"])}
+
+
+@planner_router.delete("/planner/templates/{template_id}")
+async def delete_planner_template(template_id: int, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    ex = (await db.execute(text("SELECT id, name, is_system FROM planner_templates WHERE id=:id"), {"id": template_id})).mappings().first()
+    if not ex:
+        raise HTTPException(status_code=404, detail="Template not found")
+        if ex["is_system"]:
+            raise HTTPException(status_code=400, detail="System templates cannot be deleted")
+            await db.execute(text("DELETE FROM planner_template_rules WHERE template_id=:id"), {"id": template_id})
+            await db.execute(text("UPDATE planner_vehicle_plans SET template_id=NULL, is_active=FALSE WHERE template_id=:id"), {"id": template_id})
+            await db.execute(text("DELETE FROM planner_templates WHERE id=:id"), {"id": template_id})
+    await _log_history(db, "template", template_id, "template_deleted", ex["name"], None, "Deleted template")
+    await db.commit()
+    return {"status": "deleted", "id": template_id}
+
+
+@planner_router.post("/planner/templates/{template_id}/duplicate")
+async def duplicate_planner_template(template_id: int, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    src = (await db.execute(text("SELECT * FROM planner_templates WHERE id=:id"), {"id": template_id})).mappings().first()
+    if not src:
+        raise HTTPException(status_code=404, detail="Template not found")
+        dup = (await db.execute(text("INSERT INTO planner_templates (name, vehicle_category, description, estimated_service_cost, estimated_annual_maint, is_system, is_active, is_archived) VALUES (:n,:c,:d,:s,:a,FALSE,TRUE,FALSE) RETURNING id"),
+        {"n": f"{src['name']} (Copy)", "c": src["vehicle_category"], "d": src["description"], "s": src["estimated_service_cost"], "a": src["estimated_annual_maint"]})).mappings().first()
+        for tr in (await db.execute(text("SELECT * FROM planner_template_rules WHERE template_id=:id"), {"id": template_id})).mappings().all():
+            await db.execute(text("INSERT INTO planner_template_rules (template_id, rule_id, execution_order, override_km, override_days, override_hours, override_priority, is_enabled) VALUES (:tid,:rid,:ord,:okm,:odays,:ohrs,:oprio,:en)"),
+            {"tid": dup["id"], "rid": tr["rule_id"], "ord": tr["execution_order"], "okm": tr["override_km"], "odays": tr["override_days"], "ohrs": tr["override_hours"], "oprio": tr["override_priority"], "en": tr["is_enabled"]})
+    await _log_history(db, "template", dup["id"], "template_duplicated", src["name"], f"{src['name']} (Copy)", "Duplicated template")
+    await db.commit()
+    return {"status": "duplicated", "id": dup["id"]}
+@planner_router.patch("/planner/templates/{template_id}/activate")
+async def activate_planner_template(template_id: int, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    await db.execute(text("UPDATE planner_templates SET is_active=TRUE, is_archived=FALSE, updated_at=CURRENT_TIMESTAMP WHERE id=:id"), {"id": template_id})
+    await _log_history(db, "template", template_id, "template_status", "inactive", "active", "Activated template")
+    await db.commit()
+    return {"status": "active", "id": template_id}
+@planner_router.patch("/planner/templates/{template_id}/deactivate")
+async def deactivate_planner_template(template_id: int, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    await db.execute(text("UPDATE planner_templates SET is_active=FALSE, updated_at=CURRENT_TIMESTAMP WHERE id=:id"), {"id": template_id})
+    await _log_history(db, "template", template_id, "template_status", "active", "inactive", "Deactivated template")
+    await db.commit()
+    return {"status": "inactive", "id": template_id}
+@planner_router.get("/planner/templates/{template_id}/rules")
+async def get_template_rules_list(template_id: int, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    rows = (await db.execute(text("SELECT * FROM planner_template_rules WHERE template_id=:tid ORDER BY execution_order ASC"), {"tid": template_id})).mappings().all()
+    return [dict(r) for r in rows]
+@planner_router.post("/planner/templates/{template_id}/rules")
+async def add_template_rule(template_id: int, body: TemplateRuleAssign, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    await db.execute(text("""
+    INSERT INTO planner_template_rules (template_id, rule_id, execution_order, override_km, override_days, override_hours, override_priority, is_enabled)
+    VALUES (:tid,:rid,:ord,:okm,:odays,:ohrs,:oprio,:en)
+    ON CONFLICT (template_id, rule_id) DO UPDATE SET execution_order=EXCLUDED.execution_order, override_km=EXCLUDED.override_km, override_days=EXCLUDED.override_days, override_hours=EXCLUDED.override_hours, override_priority=EXCLUDED.override_priority, is_enabled=EXCLUDED.is_enabled
+    """), {"tid": template_id, "rid": body.rule_id, "ord": body.execution_order or 0, "okm": body.override_km, "odays": body.override_days, "ohrs": body.override_hours, "oprio": body.override_priority, "en": True if body.is_enabled is None else bool(body.is_enabled)})
+    await db.execute(text("UPDATE planner_templates SET updated_at=CURRENT_TIMESTAMP WHERE id=:tid"), {"tid": template_id})
+    await db.commit()
+    return {"status": "saved"}
+@planner_router.delete("/planner/templates/{template_id}/rules/{rule_id}")
+async def delete_template_rule(template_id: int, rule_id: int, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    await db.execute(text("DELETE FROM planner_template_rules WHERE template_id=:tid AND rule_id=:rid"), {"tid": template_id, "rid": rule_id})
+    await db.commit()
+    return {"status": "deleted"}
+
+
+async def _compute_vehicle_due(db: AsyncSession, device_id: int, current_km: float):
+    plan = (await db.execute(text("SELECT vp.*, t.name AS template_name, t.updated_at AS template_updated_at FROM planner_vehicle_plans vp LEFT JOIN planner_templates t ON t.id = vp.template_id WHERE vp.device_id = :did"), {"did": device_id})).mappings().first()
+    last_logs = (await db.execute(text("SELECT schedule_id, service_value, service_date FROM maintenance_logs WHERE device_id = :did ORDER BY service_date DESC, id DESC"), {"did": device_id})).mappings().all()
+    last_by_type = {}
+    for lg in last_logs:
+        if lg["schedule_id"] and lg["schedule_id"] not in last_by_type:
+            last_by_type[lg["schedule_id"]] = lg
+
+    if not plan or not plan["is_active"] or not plan["template_id"]:
+        last_km = float(last_logs[0]["service_value"] or 0) if last_logs else 0.0
+        since_km = max(0.0, current_km - last_km) if (last_logs and current_km >= last_km) else (current_km % 5000.0)
+        rem_km = max(0.0, 5000.0 - since_km)
+        st = "overdue" if since_km >= 5000.0 else ("due_soon" if rem_km <= 500.0 else "healthy")
+        return {"plan": dict(plan) if plan else None, "health_status": st, "next_service_km": round(rem_km, 1), "next_service_days": None, "items": [], "summary": {"total": 0, "healthy": 0, "due_soon": 0, "overdue": 0}}
+
+    trules = (await db.execute(text("""
+        SELECT tr.rule_id, tr.override_km AS tmpl_km, tr.override_days AS tmpl_days, tr.override_priority AS tmpl_prio, tr.is_enabled AS tmpl_enabled,
+               r.name AS rule_name, r.type_id, r.trigger_km, r.trigger_days, r.priority, ty.name AS type_name
+        FROM planner_template_rules tr JOIN planner_rules r ON r.id = tr.rule_id LEFT JOIN planner_types ty ON ty.id = r.type_id
+        WHERE tr.template_id = :tid AND r.is_active = TRUE ORDER BY tr.execution_order ASC, r.rule_order ASC
+    """), {"tid": plan["template_id"]})).mappings().all()
+    ov_by_rule = {o["rule_id"]: o for o in (await db.execute(text("SELECT * FROM planner_plan_overrides WHERE plan_id = :pid"), {"pid": plan["id"]})).mappings().all()}
+
+    now = datetime.utcnow()
+    items, min_km, min_days = [], None, None
+    h_cnt = d_cnt = o_cnt = 0
+
+    for tr in trules:
+        ov = ov_by_rule.get(tr["rule_id"])
+        if not (ov["is_enabled"] if ov is not None else tr["tmpl_enabled"]):
+            continue
+        km_int = ov["override_km"] if (ov and ov["override_km"] is not None) else (tr["tmpl_km"] if tr["tmpl_km"] is not None else tr["trigger_km"])
+        days_int = ov["override_days"] if (ov and ov["override_days"] is not None) else (tr["tmpl_days"] if tr["tmpl_days"] is not None else tr["trigger_days"])
+        prio = (ov["override_priority"] if ov and ov["override_priority"] else None) or tr["tmpl_prio"] or tr["priority"] or "medium"
+
+        base = last_by_type.get(tr["type_id"])
+        base_km = float(base["service_value"] or 0) if base else 0.0
+        base_dt = base["service_date"] if (base and base["service_date"]) else plan["created_at"]
+
+        km_rem = round(float(km_int) - (max(0.0, current_km - base_km) if current_km >= base_km else current_km), 1) if (km_int and km_int > 0) else None
+        days_rem = None
+        if days_int and days_int > 0 and base_dt:
+            if isinstance(base_dt, str):
+                base_dt = datetime.fromisoformat(base_dt.replace("Z", ""))
+            days_rem = int(days_int) - max(0, (now - base_dt).days)
+
+        if (km_rem is not None and km_rem <= 0) or (days_rem is not None and days_rem <= 0):
+            st = "overdue"
+            o_cnt += 1
+        elif (km_rem is not None and km_int and km_rem <= max(500.0, km_int * 0.1)) or (days_rem is not None and days_rem <= 7):
+            st = "due_soon"
+            d_cnt += 1
+        else:
+            st = "healthy"
+            h_cnt += 1
+
+        if km_rem is not None and (min_km is None or km_rem < min_km):
+            min_km = km_rem
+        if days_rem is not None and (min_days is None or days_rem < min_days):
+            min_days = days_rem
+
+        items.append({"rule_id": tr["rule_id"], "type_id": tr["type_id"], "type_name": tr["type_name"], "rule_name": tr["rule_name"], "km_interval": km_int, "days_interval": days_int, "km_remaining": km_rem, "days_remaining": days_rem, "priority": prio, "overall_status": st})
+
+    overall = "overdue" if o_cnt > 0 else ("due_soon" if d_cnt > 0 else "healthy")
+    return {"plan": dict(plan), "health_status": overall, "next_service_km": max(0.0, min_km) if min_km is not None else None, "next_service_days": max(0, min_days) if min_days is not None else None, "items": items, "summary": {"total": len(items), "healthy": h_cnt, "due_soon": d_cnt, "overdue": o_cnt}}
+
+
+@planner_router.get("/planner/plans")
+async def list_planner_plans(device_id: Optional[int] = None, active_only: Optional[bool] = None, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    where, params = [], {}
+    if device_id:
+        where.append("vp.device_id = :did")
+        params["did"] = device_id
+        if active_only is True:
+            where.append("vp.is_active = TRUE")
+    wsql = " WHERE " + " AND ".join(where) if where else ""
+    rows = (await db.execute(text(f"SELECT vp.*, t.name AS template_name FROM planner_vehicle_plans vp LEFT JOIN planner_templates t ON t.id = vp.template_id{wsql} ORDER BY vp.id DESC"), params)).mappings().all()
+    items = [{**dict(r), "created_at": _ser_dt(r["created_at"]), "updated_at": _ser_dt(r["updated_at"])} for r in rows]
+    return {"items": items, "total": len(items)}
+
+
+@planner_router.get("/planner/vehicles-plans")
+async def get_vehicles_with_plans(page: int = 1, page_size: int = 50, search: Optional[str] = None, status: str = "all", health: str = "all", category: str = "all", db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    vehicles = await live_vehicles.list_live_vehicles(db, limit=5000)
+    plans_by_dev = {p["device_id"]: p for p in (await db.execute(text("SELECT vp.*, t.name AS template_name, t.updated_at AS template_updated_at FROM planner_vehicle_plans vp LEFT JOIN planner_templates t ON t.id = vp.template_id"))).mappings().all()}
+    merged, cats, q = [], set(), (search or "").strip().lower()
+
+    for v in vehicles:
+        vid = int(v.get("id") or 0)
+        vname = v.get("name") or f"Vehicle {vid}"
+        uniq = str(v.get("uniqueId") or vid)
+        vcat = v.get("category") or ""
+        if vcat:
+            cats.add(vcat)
+        if q and q not in vname.lower() and q not in uniq.lower() and q != str(vid):
+            continue
+        if category and category.lower() != "all" and vcat.lower() != category.lower():
+            continue
+        p = plans_by_dev.get(vid)
+        p_status = "Active" if (p and p["is_active"] and p["template_id"]) else ("Inactive" if p else "No Plan")
+        if status and status.lower() != "all" and p_status.lower() != status.lower():
+            continue
+        current_km = round(float((v.get("attributes") or {}).get("totalDistance", 0) or 0) / 1000.0, 1)
+        due = await _compute_vehicle_due(db, vid, current_km)
+        if health and health.lower() != "all" and due["health_status"] != health.lower():
+            continue
+        merged.append({"id": vid, "uniqueId": uniq, "name": vname, "category": vcat or None, "model": v.get("model"), "phone": v.get("phone"), "status": v.get("status") or "offline", "current_km": current_km, "plan_id": p["id"] if p else None, "plan_name": p["name"] if p else None, "plan_is_active": bool(p["is_active"]) if p else False, "plan_status": p_status, "plan_created_at": _ser_dt(p["created_at"]) if p else None, "template_id": p["template_id"] if p else None, "template_name": p["template_name"] if p else None, "template_updated_at": _ser_dt(p["template_updated_at"]) if p else None, "health_status": due["health_status"], "next_service_km": due["next_service_km"], "next_service_days": due["next_service_days"]})
+
+    total = len(merged)
+    start = (page - 1) * page_size
+    return {"items": merged[start:start + page_size], "total": total, "page": page, "total_pages": max(1, math.ceil(total / page_size)), "categories": sorted(cats)}
+
+
+@planner_router.get("/planner/due-calculation/{device_id}")
+async def get_vehicle_due_calculation(device_id: int, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    vehicles = await live_vehicles.list_live_vehicles(db, limit=5000)
+    veh = next((v for v in vehicles if int(v.get("id") or 0) == device_id), None)
+    current_km = round(float(((veh or {}).get("attributes") or {}).get("totalDistance", 0) or 0) / 1000.0, 1)
+    due = await _compute_vehicle_due(db, device_id, current_km)
+    return {"device_id": device_id, "current_km": current_km, "health_status": due["health_status"], "items": due["items"], "summary": due["summary"]}
+
+
+async def _upsert_vehicle_plan(db: AsyncSession, device_id: int, template_id: int, custom_name: Optional[str] = None, desc: Optional[str] = None, is_active: bool = True):
+    tmpl = (await db.execute(text("SELECT id, name FROM planner_templates WHERE id = :id"), {"id": template_id})).mappings().first()
+    if not tmpl:
+        raise HTTPException(status_code=404, detail="Template not found")
+    plan_name = custom_name or f"{tmpl['name']} (Vehicle #{device_id})"
+    ex = (await db.execute(text("SELECT id, template_id FROM planner_vehicle_plans WHERE device_id = :did"), {"did": device_id})).mappings().first()
+    if ex:
+        await db.execute(text("UPDATE planner_vehicle_plans SET template_id=:tid, name=:n, description=COALESCE(:d,description), is_active=:a, updated_at=CURRENT_TIMESTAMP WHERE device_id=:did"), {"tid": template_id, "n": plan_name, "d": desc, "a": is_active, "did": device_id})
+        await _log_history(db, "plan", ex["id"], "template_replaced", ex["template_id"], template_id, f"Assigned {tmpl['name']} to vehicle {device_id}")
+        return ex["id"]
+    row = (await db.execute(text("INSERT INTO planner_vehicle_plans (device_id, template_id, name, description, is_active) VALUES (:did,:tid,:n,:d,:a) RETURNING id"), {"did": device_id, "tid": template_id, "n": plan_name, "d": desc, "a": is_active})).mappings().first()
+    await _log_history(db, "plan", row["id"], "template_assigned", None, template_id, f"Assigned {tmpl['name']} to vehicle {device_id}")
+    return row["id"]
+
+
+@planner_router.post("/planner/plans")
+async def create_vehicle_plan(body: PlanCreate, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    if not body.template_id:
+        raise HTTPException(status_code=400, detail="template_id is required")
+    pid = await _upsert_vehicle_plan(db, body.device_id, body.template_id, body.name, body.description, bool(body.is_active))
+    await db.commit()
+    return {"id": pid, "status": "saved"}
+
+
+@planner_router.post("/planner/plans/assign-template")
+async def assign_template_to_vehicle(body: PlanAssignTemplate, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    pid = await _upsert_vehicle_plan(db, body.device_id, body.template_id)
+    await db.commit()
+    return {"id": pid, "status": "assigned"}
+@planner_router.post("/planner/plans/replace-template")
+async def replace_vehicle_template(body: PlanAssignTemplate, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    pid = await _upsert_vehicle_plan(db, body.device_id, body.template_id)
+    await db.commit()
+    return {"id": pid, "status": "replaced"}
+@planner_router.post("/planner/plans/bulk-assign")
+async def bulk_assign_template(body: PlanBulkAssign, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    success, failed = [], []
+    for did in body.device_ids:
+        try:
+            pid = await _upsert_vehicle_plan(db, int(did), body.template_id)
+            success.append({"device_id": did, "plan_id": pid})
+        except Exception as e:
+            failed.append({"device_id": did, "error": str(e)})
+    await db.commit()
+    return {"success": success, "failed": failed}
+@planner_router.post("/planner/plans/{plan_id}/unassign")
+async def unassign_vehicle_template(plan_id: int, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    ex = (await db.execute(text("SELECT id, device_id, template_id FROM planner_vehicle_plans WHERE id=:id"), {"id": plan_id})).mappings().first()
+    if not ex:
+        raise HTTPException(status_code=404, detail="Plan not found")
+        await db.execute(text("UPDATE planner_vehicle_plans SET template_id=NULL, is_active=FALSE, updated_at=CURRENT_TIMESTAMP WHERE id=:id"), {"id": plan_id})
+        await db.execute(text("UPDATE planner_plan_overrides SET is_enabled=FALSE WHERE plan_id=:id"), {"id": plan_id})
+    await _log_history(db, "plan", plan_id, "template_unassigned", ex["template_id"], None, f"Unassigned template from vehicle {ex['device_id']}")
+    await db.commit()
+    return {"status": "unassigned", "id": plan_id}
+@planner_router.delete("/planner/plans/{plan_id}")
+async def delete_vehicle_plan(plan_id: int, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    ex = (await db.execute(text("SELECT id, name FROM planner_vehicle_plans WHERE id=:id"), {"id": plan_id})).mappings().first()
+    if not ex:
+        raise HTTPException(status_code=404, detail="Plan not found")
+        await db.execute(text("DELETE FROM planner_plan_overrides WHERE plan_id=:id"), {"id": plan_id})
+        await db.execute(text("DELETE FROM planner_vehicle_plans WHERE id=:id"), {"id": plan_id})
+    await _log_history(db, "plan", plan_id, "plan_deleted", ex["name"], None, "Deleted plan")
+    await db.commit()
+    return {"status": "deleted", "id": plan_id}
+@planner_router.get("/planner/plans/{plan_id}/overrides")
+async def get_plan_overrides(plan_id: int, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    rows = (await db.execute(text("SELECT o.*, t.name AS type_name, r.name AS rule_name FROM planner_plan_overrides o LEFT JOIN planner_types t ON t.id=o.type_id LEFT JOIN planner_rules r ON r.id=o.rule_id WHERE o.plan_id=:pid ORDER BY o.id DESC"), {"pid": plan_id})).mappings().all()
+    return [{**dict(r), "created_at": _ser_dt(r["created_at"]), "updated_at": _ser_dt(r["updated_at"])} for r in rows]
+@planner_router.post("/planner/plans/{plan_id}/overrides")
+async def create_plan_override(plan_id: int, body: OverrideCreate, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    r = (await db.execute(text("INSERT INTO planner_plan_overrides (plan_id, rule_id, type_id, override_km, override_days, override_hours, override_priority, is_enabled, reason) VALUES (:pid,:rid,:tid,:okm,:odays,:ohrs,:oprio,:en,:rs) RETURNING *"),
+    {"pid": plan_id, "rid": body.rule_id, "tid": body.type_id, "okm": body.override_km, "odays": body.override_days, "ohrs": body.override_hours, "oprio": body.override_priority, "en": True if body.is_enabled is None else bool(body.is_enabled), "rs": body.reason})).mappings().first()
+    await _log_history(db, "override", r["id"], "override_created", None, f"rule={body.rule_id}", body.reason or "Created override")
+    await db.commit()
+    return {**dict(r), "created_at": _ser_dt(r["created_at"]), "updated_at": _ser_dt(r["updated_at"])}
+@planner_router.put("/planner/overrides/{override_id}")
+async def update_plan_override(override_id: int, body: OverrideCreate, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    r = (await db.execute(text("UPDATE planner_plan_overrides SET rule_id=:rid, type_id=:tid, override_km=:okm, override_days=:odays, override_hours=:ohrs, override_priority=:oprio, is_enabled=:en, reason=:rs, updated_at=CURRENT_TIMESTAMP WHERE id=:id RETURNING *"),
+    {"id": override_id, "rid": body.rule_id, "tid": body.type_id, "okm": body.override_km, "odays": body.override_days, "ohrs": body.override_hours, "oprio": body.override_priority, "en": True if body.is_enabled is None else bool(body.is_enabled), "rs": body.reason})).mappings().first()
+    if not r:
+        raise HTTPException(status_code=404, detail="Override not found")
+    await _log_history(db, "override", override_id, "override_updated", None, f"rule={body.rule_id}", body.reason or "Updated override")
+    await db.commit()
+    return {**dict(r), "created_at": _ser_dt(r["created_at"]), "updated_at": _ser_dt(r["updated_at"])}
+@planner_router.delete("/planner/overrides/{override_id}")
+async def delete_plan_override(override_id: int, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    await db.execute(text("DELETE FROM planner_plan_overrides WHERE id=:id"), {"id": override_id})
+    await _log_history(db, "override", override_id, "override_deleted", str(override_id), None, "Deleted override")
+    await db.commit()
+    return {"status": "deleted", "id": override_id}
+@planner_router.get("/planner/history")
+async def get_planner_history(page: int = 1, page_size: int = 20, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    total = (await db.execute(text("SELECT COUNT(*) FROM planner_history"))).scalar() or 0
+    rows = (await db.execute(text("SELECT * FROM planner_history ORDER BY id DESC LIMIT :limit OFFSET :offset"), {"limit": page_size, "offset": (page - 1) * page_size})).mappings().all()
+    return {"items": [{**dict(r), "created_at": _ser_dt(r["created_at"])} for r in rows], "total": int(total)}
+@planner_router.post("/planner/scheduler/recalculate")
+async def recalculate_fleet_maintenance(db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    vehicles = await live_vehicles.list_live_vehicles(db, limit=5000)
+    total, healthy = len(vehicles), 0
+    for v in vehicles:
+        vid = int(v.get("id") or 0)
+        current_km = round(float((v.get("attributes") or {}).get("totalDistance", 0) or 0) / 1000.0, 1)
+        if (await _compute_vehicle_due(db, vid, current_km))["health_status"] == "healthy":
+            healthy += 1
+            score = int((healthy / total) * 100) if total > 0 else 100
+    await _log_history(db, "scheduler", 0, "recalculate", None, f"health={score}%", "Manual fleet recalculation")
+    await db.commit()
+    return {"status": "ok", "health_score": score, "total_vehicles": total}
+@planner_router.get("/log")
+async def list_maintenance_logs(device_id: Optional[int] = None, page_size: int = 20, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    where = " WHERE l.device_id = :did" if device_id else ""
+    params = {"limit": page_size, **({"did": device_id} if device_id else {})}
+    rows = (await db.execute(text(f"SELECT l.*, w.name AS workshop_name, t.name AS type_name FROM maintenance_logs l LEFT JOIN workshops w ON w.id=l.workshop_id LEFT JOIN planner_types t ON t.id=l.schedule_id{where} ORDER BY l.service_date DESC, l.id DESC LIMIT :limit"), params)).mappings().all()
+    return {"items": [{**dict(r), "service_date": _ser_dt(r["service_date"])} for r in rows], "total": len(rows)}
+@planner_router.post("/log")
+async def create_maintenance_log(body: MaintenanceLogCreate, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    r = (await db.execute(text("INSERT INTO maintenance_logs (device_id, schedule_id, service_value, service_type, workshop_id, technician, cost, notes) VALUES (:did,:sid,:sval,:stype,:wid,:tech,:cost,:notes) RETURNING *"),
+    {"did": body.device_id, "sid": body.schedule_id, "sval": body.service_value or 0, "stype": body.service_type or "scheduled", "wid": body.workshop_id, "tech": body.technician or "", "cost": body.cost or 0, "notes": body.notes or ""})).mappings().first()
+    await _log_history(db, "log", r["id"], "service_logged", None, f"device={body.device_id}, km={body.service_value}", body.notes or "Recorded maintenance service")
+    await db.commit()
+    return {**dict(r), "service_date": _ser_dt(r["service_date"])}
+
+
+async def reset_planner_on_job_complete(db: AsyncSession, work_order_id: int):
+    await ensure_planner_tables(db)
+    wo = (await db.execute(text("SELECT id, vehicle_id, type, total_cost, work_notes, workshop_id FROM work_orders WHERE id = :id"), {"id": work_order_id})).mappings().first()
+    if not wo or not wo["vehicle_id"]:
+        return None
+    did = int(wo["vehicle_id"])
+    wtype = (wo["type"] or "").strip().lower()
+    wslug = _slugify(wtype)
+    trow = (await db.execute(text("SELECT id, name FROM planner_types WHERE is_deleted = FALSE AND (LOWER(name) = :n OR LOWER(slug) = :s) LIMIT 1"), {"n": wtype, "s": wslug})).mappings().first()
+    vehicles = await live_vehicles.list_live_vehicles(db, limit=5000)
+    veh = next((v for v in vehicles if int(v.get("id") or 0) == did), None)
+    cur_km = round(float(((veh or {}).get("attributes") or {}).get("totalDistance", 0) or 0) / 1000.0, 1)
+    sched_id = trow["id"] if trow else None
+    await db.execute(
+        text("INSERT INTO maintenance_logs (device_id, schedule_id, service_value, service_type, workshop_id, technician, cost, notes) VALUES (:did, :sid, :km, 'work_order', :wid, 'Workshop', :cost, :notes)"),
+        {"did": did, "sid": sched_id, "km": cur_km, "wid": wo["workshop_id"], "cost": float(wo["total_cost"] or 0), "notes": f"Auto-reset from approved WO-{work_order_id}: {wo['work_notes'] or wo['type'] or ''}"},
+    )
+    await _log_history(db, "plan", did, "auto_reset_on_approve", None, f"WO-{work_order_id} @ {cur_km} km", f"Reset baseline for {trow['name'] if trow else (wo['type'] or 'service')}")
+    return {"device_id": did, "schedule_id": sched_id, "reset_km": cur_km}
+
+
+async def run_automated_planner_cycle(db: AsyncSession):
+    await ensure_planner_tables(db)
+    vehicles = await live_vehicles.list_live_vehicles(db, limit=5000)
+    tmpls = (await db.execute(text("SELECT id, name, vehicle_category FROM planner_templates WHERE is_active = TRUE AND is_archived = FALSE AND vehicle_category IS NOT NULL AND TRIM(vehicle_category) <> '' ORDER BY id ASC"))).mappings().all()
+    tmpl_by_cat = {}
+    for t in tmpls:
+        c = t["vehicle_category"].strip().lower()
+        if c not in tmpl_by_cat:
+            tmpl_by_cat[c] = t
+    existing_plans = {p["device_id"]: p for p in (await db.execute(text("SELECT device_id, template_id, is_active FROM planner_vehicle_plans"))).mappings().all()}
+    auto_assigned = 0
+    for v in vehicles:
+        did = int(v.get("id") or 0)
+        if not did or did in existing_plans:
+            continue
+        vcat = (v.get("category") or "").strip().lower()
+        if vcat and vcat in tmpl_by_cat:
+            await _upsert_vehicle_plan(db, did, tmpl_by_cat[vcat]["id"])
+            auto_assigned += 1
+
+    active_devs = [r["device_id"] for r in (await db.execute(text("SELECT device_id FROM planner_vehicle_plans WHERE is_active = TRUE AND template_id IS NOT NULL"))).mappings().all()]
+    veh_map = {int(v.get("id") or 0): v for v in vehicles}
+    workshops = (await db.execute(text("SELECT id, name, latitude, longitude, capacity FROM workshops WHERE is_active = TRUE ORDER BY id ASC"))).mappings().all()
+    w_id = workshops[0]["id"] if workshops else None
+    w_name = workshops[0]["name"] if workshops else "Unassigned"
+    created_wos = 0
+
+    for did in active_devs:
+        v = veh_map.get(did)
+        if not v:
+            continue
+        cur_km = round(float((v.get("attributes") or {}).get("totalDistance", 0) or 0) / 1000.0, 1)
+        due = await _compute_vehicle_due(db, did, cur_km)
+        for item in due["items"]:
+            is_due_trigger = item["overall_status"] == "overdue" or (item["overall_status"] == "due_soon" and item["priority"] == "critical")
+            if not is_due_trigger:
+                continue
+            tname = item["type_name"] or item["rule_name"] or "Preventive Maintenance"
+            open_wo = (await db.execute(text("SELECT id FROM work_orders WHERE vehicle_id = :did AND LOWER(COALESCE(type,'')) = :tp AND status NOT IN ('Completed', 'Cancelled') LIMIT 1"), {"did": did, "tp": tname.strip().lower()})).first()
+            if open_wo:
+                continue
+            prio = "Critical" if item["overall_status"] == "overdue" else "High"
+            desc = f"Auto-scheduled ({item['overall_status']}): {item['rule_name']} | KM rem: {item['km_remaining']} | Days rem: {item['days_remaining']}"
+            ins = (await db.execute(
+                text("INSERT INTO work_orders (vehicle_id, workshop_id, workshop_name, type, status, priority, title, description) VALUES (:did, :wid, :wname, :tp, 'Pending', :prio, :title, :desc) RETURNING id"),
+                {"did": did, "wid": w_id, "wname": w_name, "tp": tname, "prio": prio, "title": f"Auto: {tname} ({v.get('name') or did})", "desc": desc},
+            )).mappings().first()
+            await _log_history(db, "scheduler", ins["id"], "auto_wo_created", None, f"WO-{ins['id']} for vehicle {did}", desc)
+            created_wos += 1
+
+    await db.commit()
+    return {"auto_assigned": auto_assigned, "created_work_orders": created_wos}
+
+
+async def run_planner_automation_loop(session_factory, interval_seconds: int = 900):
+    await asyncio.sleep(45)
+    while True:
+        try:
+            async with session_factory() as db:
+                res = await run_automated_planner_cycle(db)
+                if res["auto_assigned"] or res["created_work_orders"]:
+                    print(f"[planner-auto] cycle complete: {res}")
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            print(f"[planner-auto] cycle error: {exc}")
+        await asyncio.sleep(interval_seconds)
+
+
+class TypePartLink(BaseModel):
+    part_id: int
+    quantity_required: float = 1.0
+    notes: Optional[str] = None
+
+
+@planner_router.get("/planner/types/{type_id}/parts")
+async def get_planner_type_parts(type_id: int, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    rows = (await db.execute(text("""
+        SELECT tp.id, tp.type_id, tp.part_id, tp.quantity_required, tp.notes,
+               pi.name AS part_name, pi.part_number, pi.unit, pi.quantity AS in_stock, pi.unit_price
+        FROM planner_type_parts tp
+        JOIN parts_inventory pi ON pi.id = tp.part_id
+        WHERE tp.type_id = :tid AND pi.is_active = TRUE
+        ORDER BY pi.name ASC
+    """), {"tid": type_id})).mappings().all()
+    return [dict(r) for r in rows]
+
+
+@planner_router.post("/planner/types/{type_id}/parts")
+async def link_planner_type_part(type_id: int, body: TypePartLink, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    if body.quantity_required <= 0:
+        raise HTTPException(status_code=400, detail="quantity_required must be greater than 0")
+    trow = (await db.execute(text("SELECT id, name FROM planner_types WHERE id = :id"), {"id": type_id})).mappings().first()
+    prow = (await db.execute(text("SELECT id, name FROM parts_inventory WHERE id = :id AND is_active = TRUE"), {"id": body.part_id})).mappings().first()
+    if not trow or not prow:
+        raise HTTPException(status_code=404, detail="Maintenance type or part not found")
+    await db.execute(text("""
+        INSERT INTO planner_type_parts (type_id, part_id, quantity_required, notes)
+        VALUES (:tid, :pid, :qty, :notes)
+        ON CONFLICT (type_id, part_id) DO UPDATE
+        SET quantity_required = EXCLUDED.quantity_required, notes = EXCLUDED.notes
+    """), {"tid": type_id, "pid": body.part_id, "qty": float(body.quantity_required), "notes": body.notes})
+    await _log_history(db, "type_part", type_id, "part_linked", None, f"{prow['name']} x{body.quantity_required}", f"Linked part to {trow['name']}")
+    await db.commit()
+    return {"status": "saved", "type_id": type_id, "part_id": body.part_id}
+
+
+@planner_router.delete("/planner/types/{type_id}/parts/{part_id}")
+async def unlink_planner_type_part(type_id: int, part_id: int, db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    await db.execute(text("DELETE FROM planner_type_parts WHERE type_id = :tid AND part_id = :pid"), {"tid": type_id, "pid": part_id})
+    await _log_history(db, "type_part", type_id, "part_unlinked", str(part_id), None, "Unlinked part from maintenance type")
+    await db.commit()
+    return {"status": "deleted"}
+
+
+@planner_router.get("/planner/parts-forecast")
+async def get_planner_parts_forecast(db: AsyncSession = Depends(get_db)):
+    await ensure_planner_tables(db)
+    map_rows = (await db.execute(text("""
+        SELECT tp.id, tp.type_id, tp.part_id, tp.quantity_required, tp.notes,
+               pt.name AS type_name,
+               pi.name AS part_name, pi.part_number, pi.unit, pi.quantity AS in_stock, pi.min_level, pi.unit_price, pi.supplier
+        FROM planner_type_parts tp
+        JOIN planner_types pt ON pt.id = tp.type_id AND pt.is_deleted = FALSE
+        JOIN parts_inventory pi ON pi.id = tp.part_id AND pi.is_active = TRUE
+        ORDER BY pt.name ASC, pi.name ASC
+    """))).mappings().all()
+
+    parts_by_type = {}
+    for m in map_rows:
+        parts_by_type.setdefault(m["type_id"], []).append(dict(m))
+
+    active_plans = (await db.execute(text("SELECT device_id FROM planner_vehicle_plans WHERE is_active = TRUE AND template_id IS NOT NULL"))).mappings().all()
+    vehicles = await live_vehicles.list_live_vehicles(db, limit=5000)
+    veh_map = {int(v.get("id") or 0): v for v in vehicles}
+
+    demand = {}
+    due_services = 0
+    for ap in active_plans:
+        did = int(ap["device_id"])
+        v = veh_map.get(did)
+        if not v:
+            continue
+        cur_km = round(float((v.get("attributes") or {}).get("totalDistance", 0) or 0) / 1000.0, 1)
+        due = await _compute_vehicle_due(db, did, cur_km)
+        vname = v.get("name") or f"Vehicle {did}"
+        for item in due["items"]:
+            if item["overall_status"] not in ("overdue", "due_soon"):
+                continue
+            due_services += 1
+            for pm in parts_by_type.get(item["type_id"], []):
+                pid = pm["part_id"]
+                if pid not in demand:
+                    demand[pid] = {
+                        "part_id": pid,
+                        "part_name": pm["part_name"],
+                        "part_number": pm["part_number"] or "-",
+                        "unit": pm["unit"] or "pcs",
+                        "in_stock": float(pm["in_stock"] or 0),
+                        "min_level": float(pm["min_level"] or 0),
+                        "unit_price": float(pm["unit_price"] or 0),
+                        "supplier": pm["supplier"] or "-",
+                        "required_qty": 0.0,
+                        "affected_vehicles": [],
+                    }
+                demand[pid]["required_qty"] += float(pm["quantity_required"] or 0)
+                demand[pid]["affected_vehicles"].append(f"{vname} ({pm['type_name']} - {item['overall_status']})")
+
+    items = []
+    shortage_cnt = 0
+    total_reorder_cost = 0.0
+    for d in sorted(demand.values(), key=lambda x: (x["in_stock"] - x["required_qty"])):
+        req = round(d["required_qty"], 2)
+        stk = round(d["in_stock"], 2)
+        shortage = round(max(0.0, req - stk), 2)
+        reorder_cost = round(shortage * d["unit_price"], 2)
+        if shortage > 0:
+            shortage_cnt += 1
+            total_reorder_cost += reorder_cost
+            st = "Shortage"
+        elif (stk - req) <= d["min_level"]:
+            st = "Low Buffer"
+        else:
+            st = "In Stock"
+        items.append({
+            **d,
+            "required_qty": req,
+            "in_stock": stk,
+            "shortage_qty": shortage,
+            "reorder_cost": reorder_cost,
+            "status": st,
+        })
+
+    return {
+        "summary": {
+            "due_services": due_services,
+            "unique_parts_needed": len(items),
+            "shortage_items": shortage_cnt,
+            "estimated_reorder_cost": round(total_reorder_cost, 2),
+        },
+        "items": items,
+        "mappings": [dict(m) for m in map_rows],
+    }

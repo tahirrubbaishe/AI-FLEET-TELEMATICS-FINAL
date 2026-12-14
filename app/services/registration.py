@@ -91,7 +91,9 @@ async def register_driver(payload: DriverRegisterRequest, db: AsyncSession,
         user = await traccar.create_user(name=name, email=email, password=payload.password)
         log.info("[SAGA] step=create_traccar_user ok id=%s", user["id"])
 
-        device = await traccar.create_device(name=f"Driver: {name}", unique_id=uniqueid)
+        device = await traccar.create_traccar_device(
+            driver_name=f"Driver: {name}", unique_id=uniqueid
+        )
         log.info("[SAGA] step=create_traccar_device ok id=%s", device["id"])
 
         await traccar.link_permission(user_id=int(user["id"]), device_id=int(device["id"]))

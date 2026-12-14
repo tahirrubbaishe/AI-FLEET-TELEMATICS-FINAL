@@ -1195,7 +1195,7 @@ a:hover { color: var(--ds-primary-hover); }
 
 .ds-settings-content {
     padding: var(--ds-space-8) var(--ds-space-10);
-    max-width: 720px;
+    max-width: 1040px;
     overflow-y: auto;
     height: calc(100vh - var(--ds-header-height));
 }
@@ -1591,3 +1591,83 @@ a:hover { color: var(--ds-primary-hover); }
     .sidebar, .top-header, .chat-trigger-btn { display: none !important; }
     .main-wrapper { margin-left: 0 !important; }
 }
+
+/* =========================================
+   KPI CARD EXPAND FIX
+   ========================================= */
+
+/* 1. Row ko align karein taake baqi cards stretch na hon */
+.dash-v2-kpi-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+    align-items: start; /* YEH LINE SABSE ZAROORI HAI */
+}
+
+/* 2. Card ki base height */
+.dash-v2-kpi-card.premium {
+    min-height: 160px;
+    height: auto;
+    transition: all 0.3s ease;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+/* 3. Expansion Drawer (jo click par khulta hai) */
+.kpi-expansion-drawer {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease, opacity 0.4s ease, margin-top 0.4s ease;
+    margin-top: 0;
+}
+
+/* 4. Jab card expand ho toh drawer dikhao */
+.dash-v2-kpi-card.expanded .kpi-expansion-drawer {
+    max-height: 300px;
+    opacity: 1;
+    margin-top: 16px;
+    border-top: 1px solid var(--ds-border); /* Theme color use kiya */
+    padding-top: 16px;
+}
+
+/* 5. Card ke content ko center mein rakhein */
+.kpi-main-interactive {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex: 1; /* Content ko bacha hua space lene dein */
+}
+
+/* 6. Donut chart ki height fix karein */
+.donut-chart-wrap {
+    max-width: 200px;
+    margin: 0 auto;
+}
+
+/* Traccar Style Popup Fix */
+.traccar-style-popup .leaflet-popup-content-wrapper {
+    background: #1e293b !important; /* Dark slate */
+    color: #f8fafc !important;
+    border-radius: 8px !important;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.5) !important;
+    border: 1px solid #334155 !important;
+    padding: 0 !important;
+}
+.traccar-style-popup .leaflet-popup-content {
+    margin: 10px 12px !important;
+    line-height: 1.4 !important;
+}
+.traccar-style-popup .leaflet-popup-tip {
+    background: #1e293b !important;
+    border: 1px solid #334155 !important;
+}
+.traccar-style-popup .leaflet-popup-tip-container {
+    display: none !important; /* Hide arrow tip for a cleaner look */
+}
+.ds-settings-content:has(#settings-panel-subscription:not([style*='display: none'])), .ds-settings-content.sub-full-width { max-width: 100% !important; width: 100%; }
+
+.brand-header { background: transparent !important; color: var(--ds-text, #0f172a) !important; }
+.brand-header * { color: inherit; }

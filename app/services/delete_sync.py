@@ -111,8 +111,25 @@ async def sync_deleted_traccar_users(db: AsyncSession, traccar: TraccarClient) -
         await db.commit()
         log.info("[DELETE_SYNC] marked deleted ids=%s", missing)
 
-    log.info("[DELETE_SYNC] checked=%d missing=%d", len(rows), len(missing))
-    return len(missing)
+    from sqlalchemy import text
+    from app.core.admin_ui import revoke_portal_sessions_for_email
+    p_rows = (await db.execute(text("SELECT id, email FROM business.portal_users WHERE is_active = TRUE AND lower(email) != 'demo.manager@a-telematics.com'"))).all()
+    p_missing: list[int] = []
+    for pid, pemail in p_rows:
+        try:
+            if await traccar.find_user_by_email(pemail) is not None:
+                continue
+        except TraccarError as exc:
+            log.warning("[DELETE_SYNC] portal_user_id=%s lookup failed: %s", pid, type(exc).__name__)
+            continue
+        p_missing.append(int(pid))
+        revoke_portal_sessions_for_email(pemail)
+    if p_missing:
+        await db.execute(text("UPDATE business.portal_users SET is_active = FALSE WHERE id = ANY(:ids)"), {"ids": p_missing})
+        await db.commit()
+        log.info("[DELETE_SYNC] deactivated deleted Traccar portal_users ids=%s", p_missing)
+    log.info("[DELETE_SYNC] checked=%d missing=%d portal_checked=%d portal_missing=%d", len(rows), len(missing), len(p_rows), len(p_missing))
+    return len(missing) + len(p_missing)
 
 
 async def run_delete_sync_loop(

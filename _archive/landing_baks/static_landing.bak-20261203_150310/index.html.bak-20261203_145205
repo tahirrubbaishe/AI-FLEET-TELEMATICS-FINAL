@@ -1,0 +1,109 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Telematics — Next-Gen AI Fleet Management</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      /* Pre-paint theme. Module scripts are deferred, so without this the page would flash
+         dark before ThemeContext ran. It only writes the tokens visible on the first screen;
+         ThemeContext replaces the whole derived palette a moment later and is authoritative. */
+      (function () {
+        try {
+          var read = function (k, f) {
+            try {
+              var v = localStorage.getItem(k);
+              return v === null || v === "" ? f : v;
+            } catch (e) {
+              return f;
+            }
+          };
+          var root = document.documentElement;
+          
+          // ==========================================
+          // CHANGE 1: DEFAULT THEME IS NOW "light"
+          // ==========================================
+          var theme = read("fleet_theme", read("tm_theme", "light"));
+          localStorage.setItem("tm_theme", theme);
+          
+          if (["light", "dark", "blue", "pink", "custom"].indexOf(theme) === -1) theme = "light";
+          root.setAttribute("data-theme", theme);
+
+          var lang = read("tm_lang", "en");
+          var rtl = lang === "ur" || lang === "ar";
+          root.setAttribute("lang", lang);
+          root.setAttribute("dir", rtl ? "rtl" : "ltr");
+
+          if (theme !== "custom") return;
+          var hex = read("tm_custom", "#ff2d95").trim();
+          var m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex);
+          if (!m) return;
+          var raw = m[1];
+          if (raw.length === 3) raw = raw[0] + raw[0] + raw[1] + raw[1] + raw[2] + raw[2];
+          var r = parseInt(raw.slice(0, 2), 16) / 255,
+            g = parseInt(raw.slice(2, 4), 16) / 255,
+            b = parseInt(raw.slice(4, 6), 16) / 255;
+          var mx = Math.max(r, g, b),
+            mn = Math.min(r, g, b),
+            l = (mx + mn) / 2,
+            d = mx - mn,
+            h = 0,
+            s = 0;
+          if (d !== 0) {
+            s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+            if (mx === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+            else if (mx === g) h = ((b - r) / d + 2) / 6;
+            else h = ((r - g) / d + 4) / 6;
+          }
+          h = Math.round(h * 360);
+          s = Math.round(s * 100);
+          var lum = Math.round(l * 100);
+          var C = function (deg, dl, ds, a) {
+            var L = Math.min(92, Math.max(5, lum + dl));
+            var S = Math.min(100, Math.max(15, s + ds));
+            var v = "hsl(" + ((h + deg + 360) % 360) + " " + S + "% " + L + "%";
+            return a == null ? v + ")" : v + " / " + a + ")";
+          };
+          var set = function (n, v) {
+            root.style.setProperty(n, v);
+          };
+          set("--accent-1", C(0, 0, 0));
+          set("--accent-2", C(32, 0, 0));
+          set("--accent-3", C(-32, 0, 0));
+          set("--accent-text", C(0, 22, -10));
+          set("--btn-1", C(0, 4, 0));
+          set("--btn-2", C(32, 4, 0));
+          set("--btn-3", C(-32, 4, 0));
+          set("--grad-1", C(0, 20, -8));
+          set("--grad-2", C(32, 20, -8));
+          set("--grad-3", C(-32, 20, -8));
+          set("--a1-soft", C(0, 0, 0, 0.2));
+          set("--btn-glow", C(32, 0, 0, 0.6));
+          set("--glow-1", C(0, 0, 0, 0.11));
+          set("--glow-2", C(32, 0, 0, 0.12));
+          set("--glow-3", C(-32, 0, 0, 0.1));
+        } catch (e) {
+          /* a broken localStorage must not block the page */
+        }
+      })();
+    </script>
+    <script type="module" crossorigin src="./assets/index-CFZZgIt1.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BMrtPP9U.css">
+  </head>
+  <body>
+    <!-- The spinner paints before React mounts, exactly as in the single-file version. -->
+    <div id="root">
+      <div id="loading">
+        <div class="spinner"></div>
+        <p class="loading-title">Loading AI Telematics…</p>
+        <p class="loading-sub">(first load takes 3-5 seconds)</p>
+      </div>
+    </div>
+  </body>
+</html>

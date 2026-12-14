@@ -1,0 +1,637 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Telematics — Enterprise Fleet Platform</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #f8fafc;
+            --bg-card: #ffffff;
+            --brand-gradient: linear-gradient(135deg, #0284c7 0%, #2563eb 50%, #4f46e5 100%);
+            --text-main: #0f172a;
+            --text-sub: #64748b;
+            --border-glass: rgba(0, 0, 0, 0.08);
+            --border-active: rgba(2, 132, 199, 0.4);
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 40px 20px;
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-deep);
+            color: var(--text-main);
+            min-height: 100vh;
+        }
+        .container { max-width: 1550px; margin: 0 auto; }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-glass);
+            padding-bottom: 25px;
+            margin-bottom: 30px;
+        }
+        .brand-logo {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2rem;
+            font-weight: 800;
+            background: var(--brand-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .brand-subtitle {
+            font-size: 0.75rem;
+            color: var(--text-sub);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-top: 2px;
+        }
+        .header-title-box { text-align: center; flex-grow: 1; padding: 0 30px; }
+        .header-title-box h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.8rem;
+            margin: 0 0 6px;
+            color: #0f172a;
+        }
+        .header-title-box p { margin: 0; font-size: 0.95rem; color: var(--text-sub); }
+
+        /* Interactive Navigation Bar */
+        .nav-bar {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 35px;
+            flex-wrap: wrap;
+            background: #ffffff;
+            padding: 10px;
+            border-radius: 16px;
+            border: 1px solid var(--border-glass);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+        }
+        .nav-tab {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-sub);
+            padding: 8px 16px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .nav-tab:hover { color: #0f172a; background: #f1f5f9; }
+        .nav-tab.active {
+            background: var(--brand-gradient);
+            color: #ffffff;
+            box-shadow: 0 4px 15px rgba(2, 132, 199, 0.25);
+        }
+
+        /* Phone Grid */
+        .section-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .phone-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 16px;
+            margin-bottom: 40px;
+        }
+        .phone-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            border-radius: 18px;
+            padding: 12px;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.04);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+        .phone-card:hover, .phone-card.highlight {
+            transform: translateY(-6px);
+            border-color: var(--border-active);
+            box-shadow: 0 20px 40px rgba(2, 132, 199, 0.12);
+        }
+        .mockup-screen {
+            background: #ffffff;
+            border: 2px solid #cbd5e1;
+            border-radius: 14px;
+            height: 310px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            margin-bottom: 12px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.03);
+        }
+        .mockup-header {
+            background: #f1f5f9;
+            padding: 5px 10px;
+            font-size: 0.55rem;
+            font-weight: 700;
+            color: #475569;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid #e2e8f0;
+            z-index: 10;
+        }
+        .mockup-body {
+            flex-grow: 1;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .phone-step {
+            font-size: 0.7rem;
+            font-weight: 700;
+            background: var(--brand-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 2px;
+            text-transform: uppercase;
+        }
+        .phone-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 3px;
+        }
+        .phone-desc {
+            font-size: 0.65rem;
+            color: var(--text-sub);
+            line-height: 1.3;
+        }
+
+        /* Detailed View Modal / Preview Banner */
+        #preview-showcase {
+            background: #ffffff;
+            border: 1px solid rgba(2, 132, 199, 0.2);
+            border-radius: 20px;
+            padding: 25px 30px;
+            margin-bottom: 35px;
+            display: flex;
+            gap: 30px;
+            align-items: center;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.06);
+        }
+        .preview-phone {
+            width: 240px;
+            height: 440px;
+            background: #ffffff;
+            border: 4px solid #cbd5e1;
+            border-radius: 24px;
+            padding: 10px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.08);
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        .preview-content h3 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.5rem;
+            margin: 0 0 10px;
+            color: #0284c7;
+        }
+        .preview-content p {
+            color: var(--text-sub);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin: 0 0 16px;
+        }
+        .badge-list { display: flex; gap: 8px; flex-wrap: wrap; }
+        .badge {
+            background: rgba(2, 132, 199, 0.08);
+            border: 1px solid rgba(2, 132, 199, 0.2);
+            color: #0284c7;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        /* Secondary Section */
+        .secondary-section {
+            background: #ffffff;
+            border: 1px solid var(--border-glass);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 35px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.03);
+        }
+        .secondary-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 16px;
+        }
+        .secondary-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+            transition: all 0.3s;
+        }
+        .secondary-card:hover { background: #f1f5f9; border-color: rgba(2, 132, 199, 0.3); transform: translateY(-3px); }
+        .secondary-card h4 { font-family: 'Space Grotesk', sans-serif; font-size: 0.9rem; margin: 0 0 6px; color: #0284c7; }
+        .secondary-card p { margin: 0; font-size: 0.72rem; color: var(--text-sub); line-height: 1.4; }
+
+        /* Footer Ribbon */
+        .footer-ribbon {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            padding: 20px 30px;
+            border-radius: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+        }
+        .footer-steps { display: flex; gap: 20px; align-items: center; font-weight: 600; }
+        .footer-step { color: var(--text-sub); cursor: pointer; transition: color 0.2s; }
+        .footer-step:hover, .footer-step.active { color: #0284c7; }
+
+        @media(max-width: 1400px) {
+            .phone-grid { grid-template-columns: repeat(4, 1fr); }
+            .secondary-grid { grid-template-columns: repeat(3, 1fr); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div>
+                <div class="brand-logo">AI Telematics</div>
+                <div class="brand-subtitle">Xcircle-Style Interactive Showcase</div>
+            </div>
+            <div class="header-title-box">
+                <h1>Autonomous Fleet Intelligence & Mobile Suite</h1>
+                <p>Explore detailed screen flows with rich visual graphics, maps, avatars, and widgets.</p>
+            </div>
+            <div style="display:flex; gap:12px;">
+                <a href="/admin" target="_blank" style="background:var(--brand-gradient); color:#fff; padding:10px 20px; border-radius:10px; text-decoration:none; font-weight:600; font-size:0.85rem; box-shadow:0 4px 15px rgba(2,132,199,0.25);">Launch Admin Portal &rarr;</a>
+            </div>
+        </div>
+
+        <!-- Interactive Nav Bar -->
+        <div class="nav-bar">
+            <button class="nav-tab active" onclick="showModule(0)">01. Launch / Login</button>
+            <button class="nav-tab" onclick="showModule(1)">02. Live Map & GPS</button>
+            <button class="nav-tab" onclick="showModule(2)">03. Circles & Dispatch</button>
+            <button class="nav-tab" onclick="showModule(3)">04. Chat & Media</button>
+            <button class="nav-tab" onclick="showModule(4)">05. Profile & Safety</button>
+            <button class="nav-tab" onclick="showModule(5)">06. Emergency SOS</button>
+            <button class="nav-tab" onclick="showModule(6)">07. AI Briefing</button>
+        </div>
+
+        <!-- Interactive Preview Showcase -->
+        <div id="preview-showcase">
+            <div class="preview-phone">
+                <div style="background:#f1f5f9; padding:6px 10px; font-size:0.55rem; color:#475569; display:flex; justify-content:space-between; border-radius:8px 8px 0 0; border-bottom:1px solid #e2e8f0;">
+                    <span>9:41 5G</span><span>🔋 100%</span>
+                </div>
+                <div id="preview-screen-body" style="background:#f8fafc; flex-grow:1; padding:0; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; border-radius:0 0 14px 14px; overflow:hidden; position:relative;">
+                    <!-- Dynamic Preview Content -->
+                </div>
+            </div>
+            <div class="preview-content">
+                <div id="preview-step-badge" class="phone-step" style="font-size:0.85rem; margin-bottom:6px;">Step 01 — Launch & Login</div>
+                <h3 id="preview-title">Quick & Secure Access with 10-Language i18n</h3>
+                <p id="preview-desc">Instant sign-in with JWT token authentication and a seamless 10-language selector featuring RTL Nastaliq layout support for Urdu and Arabic.</p>
+                <div class="badge-list" id="preview-badges">
+                    <span class="badge">JWT Auth</span>
+                    <span class="badge">10 Languages</span>
+                    <span class="badge">RTL Support</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phone Grid -->
+        <div class="section-title"><span>📱</span> Complete Screen Showcase (Xcircle Style with Full Visuals)</div>
+        <div class="phone-grid">
+            <!-- 1 -->
+            <div class="phone-card highlight" onclick="showModule(0)">
+                <div>
+                    <div class="mockup-screen">
+                        <div class="mockup-header"><span>9:41</span><span>🔐 Auth</span></div>
+                        <div class="mockup-body" style="background:linear-gradient(135deg,#f0f9ff,#e0f2fe); justify-content:center; align-items:center; text-align:center; padding:15px;">
+                            <div style="width:40px; height:40px; background:#0284c7; border-radius:12px; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:1.1rem; margin-bottom:6px; box-shadow:0 4px 10px rgba(2,132,199,0.3);">AI</div>
+                            <div style="font-family:'Space Grotesk'; font-size:0.8rem; font-weight:800; color:#0f172a; margin-bottom:2px;">AI Telematics</div>
+                            <div style="font-size:0.5rem; color:#64748b; margin-bottom:10px;">Your Life. Your Circle.</div>
+                            <div style="background:#0284c7; color:#fff; padding:5px 0; border-radius:6px; font-size:0.58rem; width:100%; font-weight:600; margin-bottom:4px;">Sign In</div>
+                        </div>
+                    </div>
+                    <div class="phone-step">1. Launch / Login</div>
+                    <div class="phone-title">Quick & secure access</div>
+                </div>
+            </div>
+            <!-- 2 -->
+            <div class="phone-card" onclick="showModule(1)">
+                <div>
+                    <div class="mockup-screen">
+                        <div class="mockup-header"><span>9:41</span><span>📍 Map</span></div>
+                        <div class="mockup-body" style="background:#dbeafe; position:relative;">
+                            <div style="position:absolute; inset:0; background-image: linear-gradient(#bfdbfe 1px, transparent 1px), linear-gradient(90deg, #bfdbfe 1px, transparent 1px); background-size: 20px 20px;"></div>
+                            <div style="position:absolute; top:35%; left:50%; transform:translate(-50%,-50%); background:#ef4444; color:#fff; width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:0.55rem; box-shadow:0 0 10px rgba(239,68,68,0.5);">📍</div>
+                            <div style="position:absolute; bottom:6px; left:6px; right:6px; background:rgba(255,255,255,0.95); padding:6px; border-radius:6px; text-align:center;">
+                                <div style="font-weight:700; font-size:0.52rem; color:#0369a1;">Emma (2.1 km)</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="phone-step">2. Home / Map</div>
+                    <div class="phone-title">Live location & status</div>
+                </div>
+            </div>
+            <!-- 3 -->
+            <div class="phone-card" onclick="showModule(2)">
+                <div>
+                    <div class="mockup-screen">
+                        <div class="mockup-header"><span>9:41</span><span>👥 Fleet</span></div>
+                        <div class="mockup-body" style="padding:8px;">
+                            <div style="font-weight:700; font-size:0.6rem; color:#0284c7; margin-bottom:4px;">My Circles</div>
+                            <div style="background:#fff; padding:6px; border-radius:6px; font-size:0.55rem; border:1px solid #e2e8f0; margin-bottom:4px;">
+                                <strong>Family</strong><br><span style="color:#15803d;">● 4 members online</span>
+                            </div>
+                            <div style="background:#fff; padding:6px; border-radius:6px; font-size:0.55rem; border:1px solid #e2e8f0;">
+                                <strong>Close Friends</strong><br><span style="color:#15803d;">● 6 members online</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="phone-step">3. Circles</div>
+                    <div class="phone-title">Manage members & groups</div>
+                </div>
+            </div>
+            <!-- 4 -->
+            <div class="phone-card" onclick="showModule(3)">
+                <div>
+                    <div class="mockup-screen">
+                        <div class="mockup-header"><span>9:41</span><span>💬 Chat</span></div>
+                        <div class="mockup-body" style="justify-content:flex-end; gap:4px; padding:8px; background:#f8fafc;">
+                            <div style="background:#e2e8f0; padding:5px 7px; border-radius:6px; font-size:0.52rem; align-self:flex-start;">Sarah: On my way!</div>
+                            <div style="background:#0284c7; color:#fff; padding:5px 7px; border-radius:6px; font-size:0.52rem; align-self:flex-end;">Great! Stay safe 👍</div>
+                        </div>
+                    </div>
+                    <div class="phone-step">4. Chat</div>
+                    <div class="phone-title">Real-time team messaging</div>
+                </div>
+            </div>
+            <!-- 5 -->
+            <div class="phone-card" onclick="showModule(4)">
+                <div>
+                    <div class="mockup-screen">
+                        <div class="mockup-header"><span>9:41</span><span>🛡️ Safety</span></div>
+                        <div class="mockup-body" style="padding:8px; align-items:center; text-align:center; justify-content:center;">
+                            <div style="width:40px; height:40px; border-radius:50%; background:conic-gradient(#10b981 0% 92%, #e2e8f0 92% 100%); display:flex; align-items:center; justify-content:center; margin-bottom:4px;">
+                                <div style="width:32px; height:32px; background:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.6rem; color:#10b981;">92</div>
+                            </div>
+                            <div style="font-weight:700; font-size:0.58rem; color:#0f172a;">Safety Score</div>
+                            <div style="font-size:0.5rem; color:#64748b;">Medical ID: O+</div>
+                        </div>
+                    </div>
+                    <div class="phone-step">5. Profile & Safety</div>
+                    <div class="phone-title">Telemetry & Medical ID</div>
+                </div>
+            </div>
+            <!-- 6 -->
+            <div class="phone-card" onclick="showModule(5)">
+                <div>
+                    <div class="mockup-screen">
+                        <div class="mockup-header" style="background:#fee2e2; color:#991b1b;"><span>9:41</span><span>🚨 SOS</span></div>
+                        <div class="mockup-body" style="background:#fef2f2; justify-content:center; align-items:center; text-align:center;">
+                            <div style="background:#dc2626; color:#fff; width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.6rem; margin-bottom:4px; box-shadow:0 0 10px rgba(220,38,38,0.5);">SOS</div>
+                            <div style="font-weight:700; color:#dc2626; font-size:0.58rem;">Sending alert...</div>
+                        </div>
+                    </div>
+                    <div class="phone-step">6. Emergency SOS</div>
+                    <div class="phone-title">Instant circle broadcast</div>
+                </div>
+            </div>
+            <!-- 7 -->
+            <div class="phone-card" onclick="showModule(6)">
+                <div>
+                    <div class="mockup-screen">
+                        <div class="mockup-header"><span>9:41</span><span>🤖 AI</span></div>
+                        <div class="mockup-body" style="padding:8px;">
+                            <div style="font-weight:700; font-size:0.58rem; color:#0284c7; margin-bottom:2px;">Good morning!</div>
+                            <div style="background:#fff; padding:6px; border-radius:6px; font-size:0.52rem; border:1px solid #e2e8f0; line-height:1.3;">
+                                🚗 Family: All safe<br>
+                                🛡️ Driving: Normal<br>
+                                ☀️ Weather: 32°C
+                            </div>
+                        </div>
+                    </div>
+                    <div class="phone-step">7. AI Briefing</div>
+                    <div class="phone-title">Smart insights & updates</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Secondary Section -->
+        <div class="secondary-section">
+            <div class="section-title"><span>📂</span> Supporting Enterprise Modules</div>
+            <div class="secondary-grid">
+                <div class="secondary-card">
+                    <h4>Medical & Profile ID</h4>
+                    <p>Driver credentials, emergency contacts, and device mapping securely stored.</p>
+                </div>
+                <div class="secondary-card">
+                    <h4>Eco-Driving Scoring</h4>
+                    <p>Harsh acceleration, braking, and cornering penalty analytics and leaderboard.</p>
+                </div>
+                <div class="secondary-card">
+                    <h4>Saved Depots & Geofences</h4>
+                    <p>Quick lookup of high-priority delivery zones, client warehouses, and service hubs.</p>
+                </div>
+                <div class="secondary-card">
+                    <h4>Trip Replay History</h4>
+                    <p>Historical telemetry trace playback with speed graphs and stop duration breakdowns.</p>
+                </div>
+                <div class="secondary-card">
+                    <h4>Global i18n & RTL Engine</h4>
+                    <p>Instant locale switching across 10 languages with automatic Nastaliq font loading.</p>
+                </div>
+                <div class="secondary-card">
+                    <h4>Admin Web Dashboard</h4>
+                    <p>Unified Vanilla JS + FastAPI control center for dispatchers and fleet managers.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer Ribbon -->
+        <div class="footer-ribbon">
+            <div><strong>AI Telematics Platform</strong> — Xcircle-Inspired Presentation View</div>
+            <div class="footer-steps">
+                <span class="footer-step" onclick="showModule(0)">1. Auth</span> &rarr;
+                <span class="footer-step active" onclick="showModule(1)">2. Map</span> &rarr;
+                <span class="footer-step" onclick="showModule(2)">3. Circles</span> &rarr;
+                <span class="footer-step" onclick="showModule(3)">4. Chat</span> &rarr;
+                <span class="footer-step" onclick="showModule(6)">7. AI Brief</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const MODULES = [
+            {
+                step: "Step 01 — Launch / Login",
+                title: "Quick & Secure Access with 10-Language i18n",
+                desc: "Instant sign-in with JWT token authentication and a seamless 10-language selector featuring RTL Nastaliq layout support for Urdu and Arabic.",
+                badges: ["JWT Auth", "10 Languages", "RTL Support", "Secure Session"],
+                screenHtml: `
+                    <div style="font-family:'Space Grotesk'; font-size:1.2rem; font-weight:800; color:#0284c7; margin-bottom:6px;">AI Telematics</div>
+                    <div style="font-size:0.75rem; color:#64748b; margin-bottom:16px;">Your Life. Your Circle.</div>
+                    <div style="background:#0284c7; color:#fff; padding:10px 20px; border-radius:8px; font-size:0.85rem; font-weight:600; width:90%; margin-bottom:10px; box-shadow:0 4px 12px rgba(2,132,199,0.25);">Sign In</div>
+                    <div style="background:#e2e8f0; color:#1e293b; padding:10px 20px; border-radius:8px; font-size:0.85rem; font-weight:600; width:90%;">Create Account</div>
+                `
+            },
+            {
+                step: "Step 02 — Home / Map",
+                title: "Live Map with Floating Status Overlay",
+                desc: "Real-time Traccar GPS map view featuring vehicle location pins, member distance tracking, and quick action buttons (Check In, SOS).",
+                badges: ["Traccar GPS", "Live Location", "Check In", "SOS Overlay"],
+                screenHtml: `
+                    <div style="position:relative; width:100%; height:100%; background:#dbeafe; display:flex; flex-direction:column; justify-content:flex-end; padding:12px;">
+                        <div style="position:absolute; inset:0; background-image: linear-gradient(#bfdbfe 1px, transparent 1px), linear-gradient(90deg, #bfdbfe 1px, transparent 1px); background-size: 25px 25px;"></div>
+                        <div style="position:absolute; top:35%; left:50%; transform:translate(-50%,-50%); background:#ef4444; color:#fff; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:0.8rem; box-shadow:0 0 15px rgba(239,68,68,0.6);">📍</div>
+                        <div style="position:relative; background:rgba(255,255,255,0.95); padding:12px; border-radius:12px; text-align:center; box-shadow:0 8px 20px rgba(0,0,0,0.12);">
+                            <div style="font-weight:700; font-size:0.75rem; color:#0369a1; margin-bottom:2px;">Emma (2.1 km away)</div>
+                            <div style="font-size:0.65rem; color:#15803d; font-weight:600; margin-bottom:8px;">● All Safe - Updated 1m ago</div>
+                            <div style="display:flex; justify-content:center; gap:6px;">
+                                <span style="background:#0284c7; color:#fff; padding:4px 10px; border-radius:4px; font-size:0.65rem; font-weight:600;">Check In</span>
+                                <span style="background:#ef4444; color:#fff; padding:4px 10px; border-radius:4px; font-size:0.65rem; font-weight:600;">SOS</span>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                step: "Step 03 — Circles",
+                title: "Manage Circles, Members, Invites & Groups",
+                desc: "Organize drivers and vehicles into collaborative circles. Monitor real-time status updates and online presence.",
+                badges: ["Fleet Groups", "Member Status", "Invites", "Live Sync"],
+                screenHtml: `
+                    <div style="width:95%; text-align:left; padding:10px;">
+                        <div style="font-weight:700; color:#0284c7; font-size:0.85rem; margin-bottom:8px;">My Fleet Circles</div>
+                        <div style="background:#fff; padding:10px; border-radius:8px; border:1px solid #e2e8f0; margin-bottom:8px; box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+                            <strong>Family / Drivers</strong> (4 online)<br>
+                            <span style="color:#15803d; font-weight:600;">● All safe - Updated 1m ago</span>
+                        </div>
+                        <div style="background:#fff; padding:10px; border-radius:8px; border:1px solid #e2e8f0; box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+                            <strong>Close Friends</strong> (6 online)<br>
+                            <span style="color:#15803d; font-weight:600;">● Updated 2 min ago</span>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                step: "Step 04 — Chat",
+                title: "Real-Time Messaging & Location Sharing",
+                desc: "Instant communication channels between drivers, dispatchers, and workshop mechanics with location sharing.",
+                badges: ["Live Chat", "Media Sharing", "Location Pins", "Secure Feed"],
+                screenHtml: `
+                    <div style="width:95%; display:flex; flex-direction:column; gap:8px; text-align:left; padding:10px;">
+                        <div style="font-size:0.7rem; color:#64748b; text-align:center; margin-bottom:4px;">Today 10:24 AM</div>
+                        <div style="background:#e2e8f0; padding:8px 10px; border-radius:8px; font-size:0.7rem; max-width:85%;">Sarah: On my way to workshop. Be there in 15 mins.</div>
+                        <div style="background:#0284c7; color:#fff; padding:8px 10px; border-radius:8px; font-size:0.7rem; max-width:85%; align-self:flex-end;">Great! Stay safe. 👍</div>
+                    </div>
+                `
+            },
+            {
+                step: "Step 05 — Profile & Safety",
+                title: "Manage Profile, Safety Settings & Medical ID",
+                desc: "Track driver safety scores, medical information, emergency contacts, location sharing toggles, and driving telemetry.",
+                badges: ["Safety Score 92", "Medical ID", "Emergency Contacts", "Telemetry"],
+                screenHtml: `
+                    <div style="width:95%; text-align:center; padding:10px;">
+                        <div style="width:60px; height:60px; border-radius:50%; background:conic-gradient(#10b981 0% 92%, #e2e8f0 92% 100%); display:flex; align-items:center; justify-content:center; margin:0 auto 8px;">
+                            <div style="width:48px; height:48px; background:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.85rem; color:#10b981;">92</div>
+                        </div>
+                        <div style="font-weight:700; font-size:0.75rem; color:#0f172a;">Safety Score</div>
+                        <div style="background:#fff; border:1px solid #e2e8f0; padding:8px; border-radius:8px; font-size:0.65rem; text-align:left; margin-top:8px; box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+                            ❤️ Medical ID: O+ (Penicillin)<br>
+                            📞 Emergency Contacts (3)
+                        </div>
+                    </div>
+                `
+            },
+            {
+                step: "Step 06 — Emergency SOS",
+                title: "Share Location & Notify Circle Instantly",
+                desc: "One-touch SOS broadcasting that alerts all circle members and emergency contacts with precise live coordinates.",
+                badges: ["One-Touch SOS", "Live Location", "Circle Broadcast", "Instant Relay"],
+                screenHtml: `
+                    <div style="background:#fef2f2; border:1px solid #f87171; padding:16px; border-radius:12px; width:95%; text-align:center;">
+                        <div style="background:#dc2626; color:#fff; width:48px; height:48px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.8rem; margin:0 auto 8px; box-shadow:0 0 15px rgba(220,38,38,0.5);">SOS</div>
+                        <div style="font-weight:800; color:#dc2626; font-size:0.8rem;">Sending alert...</div>
+                        <div style="font-size:0.65rem; color:#b91c1c; margin-top:4px;">Notifying circle members & emergency contacts</div>
+                    </div>
+                `
+            },
+            {
+                step: "Step 07 — AI Briefing",
+                title: "Smart Insights, Alerts & Personalized Updates",
+                desc: "Morning executive summaries generated by AI, covering fleet health, driving behaviors, weather, and proactive alerts.",
+                badges: ["AI Morning Brief", "Smart Insights", "Weather & Traffic", "Voice Assistant"],
+                screenHtml: `
+                    <div style="width:95%; text-align:left; padding:10px;">
+                        <div style="font-weight:700; color:#0284c7; font-size:0.75rem; margin-bottom:4px;">Good morning, Michael!</div>
+                        <div style="background:#fff; border:1px solid #e2e8f0; padding:8px; border-radius:8px; font-size:0.65rem; line-height:1.4; box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+                            🚗 Family: All safe (1m ago)<br>
+                            🛡️ Driving: Normal (0 issues)<br>
+                            ☀️ Weather: 32°C Hot
+                        </div>
+                    </div>
+                `
+            }
+        ];
+
+        function showModule(index) {
+            const mod = MODULES[index];
+            document.getElementById('preview-step-badge').textContent = mod.step;
+            document.getElementById('preview-title').textContent = mod.title;
+            document.getElementById('preview-desc').textContent = mod.desc;
+
+            const badgesContainer = document.getElementById('preview-badges');
+            badgesContainer.innerHTML = '';
+            mod.badges.forEach(b => {
+                const span = document.createElement('span');
+                span.className = 'badge';
+                span.textContent = b;
+                badgesContainer.appendChild(span);
+            });
+
+            document.getElementById('preview-screen-body').innerHTML = mod.screenHtml;
+
+            const tabs = document.querySelectorAll('.nav-tab');
+            tabs.forEach((t, i) => {
+                if (i === index) t.classList.add('active');
+                else t.classList.remove('active');
+            });
+
+            const cards = document.querySelectorAll('.phone-card');
+            cards.forEach((c, i) => {
+                if (i === index) c.classList.add('highlight');
+                else c.classList.remove('highlight');
+            });
+        }
+
+        showModule(1); // Default to map view
+    </script>
+</body>
+</html>

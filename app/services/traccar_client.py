@@ -106,7 +106,12 @@ class TraccarClient:
         return None
 
     async def create_user(
-        self, name: str, email: str, password: str, readonly: bool = False
+        self,
+        name: str,
+        email: str,
+        password: str,
+        readonly: bool = False,
+        device_limit: int = 1,
     ) -> Any:
         return await self._request(
             "POST",
@@ -117,7 +122,7 @@ class TraccarClient:
                 "password": password,
                 "readonly": readonly,
                 "deviceReadonly": False,
-                "deviceLimit": 1,
+                "deviceLimit": device_limit,
                 "userLimit": 0,
                 "administrator": False,
             },
@@ -127,6 +132,15 @@ class TraccarClient:
         return await self._request(
             "POST", "/api/devices", json={"name": name, "uniqueId": unique_id}
         )
+
+    async def create_traccar_device(self, driver_name: str, unique_id: str) -> Any:
+        """Create a Traccar device for a driver (`POST /api/devices`).
+
+        Same call as `create_device`, exposed under the name the driver-provisioning flow
+        uses. The body is exactly `{"name": driver_name, "uniqueId": unique_id}` and the
+        admin session cookie from `login()` is sent as the credential.
+        """
+        return await self.create_device(name=driver_name, unique_id=unique_id)
 
     async def link_permission(self, user_id: int, device_id: int) -> Any:
         return await self._request(

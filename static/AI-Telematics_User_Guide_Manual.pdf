@@ -1,0 +1,102 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [6 0 R 8 0 R] /Count 2 >> endobj
+3 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj
+5 0 obj << /Length 3136 >> stream
+BT /F2 16 Tf 44 790 Td (AI-Telematics Fleet Intelligence Platform) Tj ET
+BT /F2 11 Tf 44 764 Td (Complete End-User Manual, Operational Workflows & Business ROI Guide) Tj ET
+BT /F2 11 Tf 44 744 Td (1. Platform Overview & Executive Business Impact) Tj ET
+BT /F1 9.5 Tf 44 724 Td (AI-Telematics unifies real-time GPS tracking, Driver Eco-Safety, Fuel Intelligence, Workshop) Tj ET
+BT /F1 9.5 Tf 44 711 Td (Maintenance, Pakistan RTA & M-Tag Compliance, a RAG AI Fleet Copilot, and an Android Driver) Tj ET
+BT /F1 9.5 Tf 44 698 Td (App in one control center.) Tj ET
+BT /F1 9.5 Tf 44 681 Td (ROI Impact: Cuts fuel costs by 12%-20%, reduces vehicle downtime by 30%, and eliminates) Tj ET
+BT /F1 9.5 Tf 44 668 Td (regulatory fines.) Tj ET
+BT /F1 9.5 Tf 44 651 Td (Step 1: Open the landing page and click PORTAL LOGIN -> \(or visit /admin\).) Tj ET
+BT /F1 9.5 Tf 44 634 Td (Step 2: Choose your language \(10 languages supported including English, Urdu, and Arabic\).) Tj ET
+BT /F1 9.5 Tf 44 617 Td (Step 3: Super-Admins view the full fleet; Scoped Managers see their assigned vehicles across) Tj ET
+BT /F1 9.5 Tf 44 604 Td (all modules.) Tj ET
+BT /F2 11 Tf 44 587 Td (2. Executive Dashboard & Live GPS Map) Tj ET
+BT /F1 9.5 Tf 44 567 Td (Monitors Total Fleet Size, Online/Moving/Idle/Offline counts \(15-second live refresh\), Fleet) Tj ET
+BT /F1 9.5 Tf 44 554 Td (Health Score, and real-time route playback with marker clustering.) Tj ET
+BT /F1 9.5 Tf 44 537 Td (ROI Impact: Eliminates morning status calls and stops unauthorized vehicle misuse or route) Tj ET
+BT /F1 9.5 Tf 44 524 Td (deviations.) Tj ET
+BT /F1 9.5 Tf 44 507 Td (Step 1: Check Dashboard KPIs and Fleet Connectivity ring for instant fleet availability.) Tj ET
+BT /F1 9.5 Tf 44 490 Td (Step 2: Open Live Map to click any vehicle marker, inspect speed/ignition/address, or replay) Tj ET
+BT /F1 9.5 Tf 44 477 Td (trips.) Tj ET
+BT /F1 9.5 Tf 44 460 Td (Step 3: Draw Geofence Polygons and generate expiring Customer Live Share Links) Tj ET
+BT /F1 9.5 Tf 44 447 Td (\(/track/{token}\).) Tj ET
+BT /F2 11 Tf 44 430 Td (3. Driver Behavior, Eco-Driving, Fuel Waste & HOS) Tj ET
+BT /F1 9.5 Tf 44 410 Td (Scores every driver \(0-100\) on harsh braking, rapid acceleration, sharp cornering,) Tj ET
+BT /F1 9.5 Tf 44 397 Td (overspeeding, idling PKR waste, and 10-hour daily Hours of Service \(HOS\) limits.) Tj ET
+BT /F1 9.5 Tf 44 380 Td (ROI Impact: Reduces diesel/petrol spend by 12%-18% and prevents fatigue accidents through) Tj ET
+BT /F1 9.5 Tf 44 367 Td (coaching.) Tj ET
+BT /F1 9.5 Tf 44 350 Td (Step 1: Inspect the top Organization Eco, Fuel & HOS card for fleet-wide Eco-Score and) Tj ET
+BT /F1 9.5 Tf 44 337 Td (idling PKR loss.) Tj ET
+BT /F1 9.5 Tf 44 320 Td (Step 2: Click any row in Driver Performance Leaderboard to view Behavior Statistics and HOS) Tj ET
+BT /F1 9.5 Tf 44 307 Td (shift bar.) Tj ET
+BT /F1 9.5 Tf 44 290 Td (Step 3: Click Send Coaching Alert to push a coaching tip straight to the driver's Android) Tj ET
+BT /F1 9.5 Tf 44 277 Td (App inbox.) Tj ET
+BT /F1 9.5 Tf 44 260 Td (Step 4: Click Export to download the complete fleet Eco, Fuel & HOS CSV scorecard.) Tj ET
+endstream endobj
+6 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >> endobj
+7 0 obj << /Length 3773 >> stream
+BT /F2 11 Tf 44 790 Td (4. Jobs, Dispatch & Digital Proof of Delivery \(POD\)) Tj ET
+BT /F1 9.5 Tf 44 770 Td (Assigns delivery and service jobs to drivers and vehicles with live status tracking and) Tj ET
+BT /F1 9.5 Tf 44 757 Td (digital Proof of Delivery signatures and photos.) Tj ET
+BT /F1 9.5 Tf 44 740 Td (ROI Impact: Accelerates customer invoicing and eliminates delivery disputes with GPS-stamped) Tj ET
+BT /F1 9.5 Tf 44 727 Td (POD proof.) Tj ET
+BT /F1 9.5 Tf 44 710 Td (Step 1: Create a dispatch job with pickup/drop locations and assigned driver/vehicle.) Tj ET
+BT /F1 9.5 Tf 44 693 Td (Step 2: Track live progress \(Assigned -> En Route -> Arrived -> Completed\) and review signed) Tj ET
+BT /F1 9.5 Tf 44 680 Td (POD photos.) Tj ET
+BT /F2 11 Tf 44 663 Td (5. Vehicle Inspections \(DVIR\), Maintenance & Workshop Kanban) Tj ET
+BT /F1 9.5 Tf 44 643 Td (Digitizes pre-trip/post-trip walkaround checklists, automates odometer/engine-hour service) Tj ET
+BT /F1 9.5 Tf 44 630 Td (alerts, and tracks repairs across a visual Kanban board.) Tj ET
+BT /F1 9.5 Tf 44 613 Td (ROI Impact: Catches defects before dispatch, prevents breakdowns \(4x cheaper\), and stops) Tj ET
+BT /F1 9.5 Tf 44 600 Td (spare-parts leakage.) Tj ET
+BT /F1 9.5 Tf 44 583 Td (Step 1: Drivers submit DVIR checklists on Android; supervisors click Escalate to Workshop on) Tj ET
+BT /F1 9.5 Tf 44 570 Td (failed items.) Tj ET
+BT /F1 9.5 Tf 44 553 Td (Step 2: Define KM/hour service rules in Planner & Rules and track Overdue/Due Soon items in) Tj ET
+BT /F1 9.5 Tf 44 540 Td (Maintenance.) Tj ET
+BT /F1 9.5 Tf 44 523 Td (Step 3: Move work orders across Pending -> In Progress -> Awaiting Parts -> Completed and) Tj ET
+BT /F1 9.5 Tf 44 510 Td (issue parts.) Tj ET
+BT /F2 11 Tf 44 493 Td (6. Fuel Analytics, Data Import \(FDB\) & Compliance \(RTA / M-Tag\)) Tj ET
+BT /F1 9.5 Tf 44 473 Td (Detects fuel siphoning outside geofenced fuel pumps, imports bulk CSV/Excel records into) Tj ET
+BT /F1 9.5 Tf 44 460 Td (KEMIS MIS, and tracks 30-day expiry alerts for RTA permits, fitness, token tax, and M-Tag) Tj ET
+BT /F1 9.5 Tf 44 447 Td (tolls.) Tj ET
+BT /F1 9.5 Tf 44 430 Td (ROI Impact: Protects your largest operating expense from fuel theft and prevents highway) Tj ET
+BT /F1 9.5 Tf 44 417 Td (fines.) Tj ET
+BT /F1 9.5 Tf 44 400 Td (Step 1: Monitor Fleet km/L, All-In Cost/KM, and flagged fuel-drop anomalies in Fuel) Tj ET
+BT /F1 9.5 Tf 44 387 Td (Analytics.) Tj ET
+BT /F1 9.5 Tf 44 370 Td (Step 2: Bulk-upload vehicle benchmarks and fuel transactions in Data Import \(FDB\) and view) Tj ET
+BT /F1 9.5 Tf 44 357 Td (KEMIS MIS.) Tj ET
+BT /F1 9.5 Tf 44 340 Td (Step 3: Track 30-day document expiry radar and reconcile M-Tag toll crossings in Compliance) Tj ET
+BT /F1 9.5 Tf 44 327 Td (& Tolls.) Tj ET
+BT /F2 11 Tf 44 310 Td (7. AI Fleet Copilot, 6-Pillar Settings & Android Driver App) Tj ET
+BT /F1 9.5 Tf 44 290 Td (Ask plain-English questions to the RAG AI Copilot, customize branding/thresholds/à la carte) Tj ET
+BT /F1 9.5 Tf 44 277 Td (modules in Settings, and connect field drivers via the Android App \(English & Urdu/RTL\).) Tj ET
+BT /F1 9.5 Tf 44 260 Td (ROI Impact: Instant executive answers in 3 seconds, pay-as-you-grow modular billing, and) Tj ET
+BT /F1 9.5 Tf 44 247 Td (real-time dispatch.) Tj ET
+BT /F1 9.5 Tf 44 230 Td (Step 1: Click AI Assistant at bottom-right to ask live fleet questions \(e.g., worst idling) Tj ET
+BT /F1 9.5 Tf 44 217 Td (vehicles\).) Tj ET
+BT /F1 9.5 Tf 44 200 Td (Step 2: Configure Company Logo, NTN, speed/fuel thresholds, API keys, and modules in) Tj ET
+BT /F1 9.5 Tf 44 187 Td (Settings.) Tj ET
+BT /F1 9.5 Tf 44 170 Td (Step 3: Drivers sign into the Android App to start shifts, submit DVIRs, complete PODs, and) Tj ET
+BT /F1 9.5 Tf 44 157 Td (read coaching.) Tj ET
+endstream endobj
+8 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >> endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000191 00000 n 
+0000000266 00000 n 
+0000003454 00000 n 
+0000003590 00000 n 
+0000007415 00000 n 
+trailer << /Size 9 /Root 1 0 R >>
+startxref
+7551
+%%EOF

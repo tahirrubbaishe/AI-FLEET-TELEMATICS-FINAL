@@ -1,0 +1,89 @@
+{
+  "collection": "Agents",
+  "fields": [
+    {
+      "name": "Name",
+      "type": "string"
+    },
+    {
+      "name": "Role",
+      "type": "string"
+    },
+    {
+      "name": "Agent Code",
+      "type": "string"
+    },
+    {
+      "name": "Description",
+      "type": "string"
+    },
+    {
+      "name": "Example Task",
+      "type": "string"
+    },
+    {
+      "name": "Status",
+      "type": "string"
+    },
+    {
+      "name": "Tasks Completed",
+      "type": "string"
+    },
+    {
+      "name": "Icon",
+      "type": "unsupported"
+    }
+  ],
+  "items": [
+    {
+      "slug": "flux",
+      "Name": "Flux",
+      "Role": "Operations Agent",
+      "Agent Code": "A-05",
+      "Description": "Keeps day-to-day operations moving by routing work and chasing blockers.",
+      "Example Task": "Coordinate weekly team tasks",
+      "Status": "Active",
+      "Tasks Completed": "3,204"
+    },
+    {
+      "slug": "echo",
+      "Name": "Echo",
+      "Role": "Marketing Agent",
+      "Agent Code": "A-04",
+      "Description": "Turns research into campaign briefs, copy drafts and launch checklists.",
+      "Example Task": "Create a campaign brief",
+      "Status": "Active",
+      "Tasks Completed": "1,186"
+    },
+    {
+      "slug": "sage",
+      "Name": "Sage",
+      "Role": "Finance Agent",
+      "Agent Code": "A-03",
+      "Description": "Reads financial reports, flags anomalies and prepares summaries for review.",
+      "Example Task": "Analyze monthly reports",
+      "Status": "Needs approval",
+      "Tasks Completed": "642"
+    },
+    {
+      "slug": "nova",
+      "Name": "Nova",
+      "Role": "Sales Agent",
+      "Agent Code": "A-02",
+      "Description": "Finds, scores and enriches leads, then drafts the first follow-up.",
+      "Example Task": "Qualify incoming leads",
+      "Status": "Active",
+      "Tasks Completed": "2,471"
+    },
+    {
+      "slug": "atlas",
+      "Name": "Atlas",
+      "Role": "Research Agent",
+      "Agent Code": "A-01",
+      "Description": "Gathers market, competitor and company data into structured briefs.",
+      "Example Task": "Research market competitors",
+      "Status": "Active",
+      "Tasks Completed": "1,893"
+    }
+  ]
+}

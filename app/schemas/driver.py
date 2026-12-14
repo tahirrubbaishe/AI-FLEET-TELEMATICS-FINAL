@@ -16,6 +16,12 @@ class ShiftEndResponse(BaseModel):
     ended_at: datetime
 
 
+class ShiftCurrentResponse(BaseModel):
+    active: bool
+    shift_id: int | None
+    started_at: datetime | None
+
+
 class LocationRequest(BaseModel):
     # Bounded so a malformed phone reading cannot become a bogus position at Traccar.
     lat: float = Field(ge=-90, le=90)
@@ -38,3 +44,15 @@ class DriverProfileResponse(BaseModel):
     device_uniqueid: str
     status: str
     active_vehicle: str | None
+
+
+class ShiftHistoryItem(BaseModel):
+    id: int
+    started_at: datetime
+    ended_at: datetime | None
+    status: str
+
+
+class ShiftHistoryResponse(BaseModel):
+    shifts: list[ShiftHistoryItem]
+    total: int

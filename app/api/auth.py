@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth_utils import create_access_token
+from app.core.config import settings
 from app.core.security import verify_password
 from app.db import get_db
 from app.models.business import Driver
@@ -51,4 +52,14 @@ async def login(
 
     token = create_access_token(driver.id)
     log.info("[LOGIN] ok driver_id=%s", driver.id)
-    return DriverLoginResponse(access_token=token, token_type="bearer", driver_id=driver.id)
+    # The phone forwards GPS straight to Traccar's OsmAnd listener, so it needs the device
+    # id plus the listener URL. `driver.device_uniqueid` is the device's uniqueId in Traccar
+    # (set at registration), so it doubles as the OsmAnd `id` parameter.
+    return DriverLoginResponse(
+        access_token=token,
+        token_type="bearer",
+        driver_id=driver.id,
+        traccar_device_id=driver.traccar_device_id,
+        traccar_unique_id=driver.device_uniqueid,
+        traccar_url=settings.osmand_url,
+    )

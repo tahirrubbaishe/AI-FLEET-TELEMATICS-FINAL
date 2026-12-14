@@ -207,21 +207,37 @@ async def get_summary(db: AsyncSession) -> dict:
     a permission problem there degrades the alert-derived numbers instead of taking the whole
     dashboard down. Vehicle and driver counts never degrade.
     """
-    fleet = (await db.execute(
-        FLEET_QUERY,
-        {"fresh_minutes": FRESH_MINUTES, "moving_knots": MOVING_KNOTS},
-    )).one()
+    from app.core.admin_ui import get_scoped_device_ids
+    sids = get_scoped_device_ids()
+    if sids is not None and len(sids) == 0:
+        from types import SimpleNamespace
+        fleet = SimpleNamespace(total=0, online=0, moving=0, idle=0, stopped=0, offline=0, total_distance_m=0)
+        drivers = SimpleNamespace(total=0, active=0)
+        return build_payload(fleet, None, drivers, [])
 
-    drivers = (await db.execute(DRIVERS_QUERY)).one()
+    if sids is not None:
+        fq = text(FLEET_QUERY.text.replace("WHERE d.disabled = false", "WHERE d.disabled = false AND d.id = ANY(:sids)"))
+        fleet = (await db.execute(fq, {"fresh_minutes": FRESH_MINUTES, "moving_knots": MOVING_KNOTS, "sids": sids})).one()
+    else:
+        fleet = (await db.execute(FLEET_QUERY, {"fresh_minutes": FRESH_MINUTES, "moving_knots": MOVING_KNOTS})).one()
+
+    from app.core.admin_ui import get_scoped_device_ids
+    _sids = get_scoped_device_ids()
+    if _sids is None:
+        drivers = (await db.execute(DRIVERS_QUERY)).one()
+    elif not _sids:
+        drivers = type("D", (), {"total": 0, "active": 0})()
+    else:
+        drivers = (await db.execute(text("SELECT count(*) AS total, count(*) FILTER (WHERE status = 'active') AS active FROM business.driver WHERE traccar_device_id = ANY(:sids)"), {"sids": list(_sids)})).one()
 
     try:
-        events_row = (await db.execute(
-            EVENT_QUERY, {"window_hours": EVENT_WINDOW_HOURS}
-        )).one()
+        _eq = EVENT_QUERY if sids is None else text(EVENT_QUERY.text + " AND deviceid = ANY(:sids)")
+        _ep = {"window_hours": EVENT_WINDOW_HOURS} if sids is None else {"window_hours": EVENT_WINDOW_HOURS, "sids": list(sids)}
+        events_row = (await db.execute(_eq, _ep)).one()
         events = dict(events_row._mapping)
-        recent_rows = list(
-            (await db.execute(RECENT_EVENTS_QUERY, {"limit": RECENT_EVENT_LIMIT})).all()
-        )
+        _rq = RECENT_EVENTS_QUERY if sids is None else text(RECENT_EVENTS_QUERY.text.replace("ORDER BY e.id DESC", "WHERE e.deviceid = ANY(:sids) ORDER BY e.id DESC"))
+        _rp = {"limit": RECENT_EVENT_LIMIT} if sids is None else {"limit": RECENT_EVENT_LIMIT, "sids": list(sids)}
+        recent_rows = list((await db.execute(_rq, _rp)).all())
     except Exception as exc:
         # Only the statement text and its threshold parameters reach this string; the queries carry
         # no credentials and no fleet identifiers, so the message is safe in the server log.
