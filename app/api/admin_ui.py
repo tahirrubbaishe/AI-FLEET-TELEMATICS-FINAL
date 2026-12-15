@@ -904,3 +904,27 @@ async def reverse_geocode_point(lat: float = Query(...), lon: float = Query(...)
     except Exception:
         pass
     return {"address": key}
+
+@data_router.post("/onboarding/first-vehicle", status_code=201)
+async def portal_onboard_first_vehicle(request: Request, db: AsyncSession = Depends(get_db)) -> dict:
+    try: payload = json.loads((await request.body()) or b"{}")
+    except ValueError: raise HTTPException(status_code=400, detail="Invalid JSON")
+    reg = str(payload.get("registration") or "").strip().upper()
+    imei = str(payload.get("imei") or "").strip()
+    proto = str(payload.get("protocol") or "teltonika").strip()
+    if len(reg) < 2: raise HTTPException(status_code=400, detail="Enter a valid plate number")
+    if not imei.isdigit() or not (8 <= len(imei) <= 20): raise HTTPException(status_code=400, detail="Enter numeric IMEI (8-20 digits)")
+    traccar = getattr(request.app.state, "traccar", None)
+    row = (await db.execute(text("SELECT id FROM public.tc_devices WHERE uniqueid = :u"), {"u": imei})).first()
+    did = int(row[0]) if row else None
+    if did is None and traccar is not None:
+        try:
+            d = await traccar.create_device(name=reg, unique_id=imei)
+            if isinstance(d, dict) and d.get("id") is not None: did = int(d["id"])
+        except Exception: pass
+    if did is None:
+        ins = (await db.execute(text("INSERT INTO public.tc_devices (name, uniqueid) VALUES (:n, :u) RETURNING id"), {"n": reg, "u": imei})).first()
+        await db.commit(); did = int(ins[0])
+    vid, created = await registry.upsert_vehicle(db, registration=reg, traccar_device_id=did, notes=f"Onboarding ({proto})")
+    await bind_device_to_current_user(db, did, traccar)
+    return {"status": "ok", "vehicle_id": vid, "traccar_device_id": did, "registration": reg, "imei": imei}
