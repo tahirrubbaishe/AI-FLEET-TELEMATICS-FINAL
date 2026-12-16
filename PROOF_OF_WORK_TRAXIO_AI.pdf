@@ -1,0 +1,47 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >> endobj
+4 0 obj << /Length 2700 >> stream
+BT
+/F2 16 Tf 45 785 Td (Proof of Work & Technical Architecture Brief: Traxio.ai) Tj -45 -785 Td
+/F1 10 Tf 45 762 Td (Platform: Traxio.ai \(AI-Telematics Fleet SaaS\) | Live URL: http://3.107.39.112) Tj -45 -762 Td
+/F1 10 Tf 45 745 Td (Role: Full-Stack AI & Cloud Systems Engineer | Repo: AI-FLEET-TELEMATICS-FINAL) Tj -45 -745 Td
+/F2 12 Tf 45 711 Td (1. Executive Summary) Tj -45 -711 Td
+/F1 10 Tf 45 692 Td (Traxio.ai is a production-deployed, multi-tenant B2B fleet management SaaS unifying) Tj -45 -692 Td
+/F1 10 Tf 45 675 Td (real-time GPS telemetry, a RAG + Live SQL AI Copilot, Workshop & Parts ERP,) Tj -45 -675 Td
+/F1 10 Tf 45 658 Td (Pakistan/GCC compliance tracking, and multi-currency \(PKR/USD\) SaaS billing.) Tj -45 -658 Td
+/F2 12 Tf 45 624 Td (2. End-to-End System Architecture) Tj -45 -624 Td
+/F1 10 Tf 45 605 Td (- Backend & API: FastAPI \(Python 3.11+\), Async SQLAlchemy, Pydantic, RBAC) Tj -45 -605 Td
+/F1 10 Tf 45 588 Td (- GPS Engine: Traccar Server \(Teltonika 5027, GT06 5023, Coban 5001, H02 5013\)) Tj -45 -588 Td
+/F1 10 Tf 45 571 Td (- Database: PostgreSQL \(public.tc_* + 40+ normalized business.* tables\)) Tj -45 -571 Td
+/F1 10 Tf 45 554 Td (- AI Fleet Copilot: Conversational RAG + Live SQL query engine across 100k+ vehicles) Tj -45 -554 Td
+/F1 10 Tf 45 537 Td (- Admin Portal \(/admin\): Live map, Workshop Kanban, Eco-Score, 10-language RTL i18n) Tj -45 -537 Td
+/F1 10 Tf 45 520 Td (- Landing & Mobile: Next.js static site \(/, /agents\) + React Native Driver App) Tj -45 -520 Td
+/F1 10 Tf 45 503 Td (- Cloud & DevOps: AWS EC2 Ubuntu, systemd, iptables Port 80 -> 3001, Cloudflare Analytics) Tj -45 -503 Td
+/F2 12 Tf 45 469 Td (3. Verifiable Proof-of-Work Milestones \(Live in Production\)) Tj -45 -469 Td
+/F1 10 Tf 45 450 Td (1\) Multi-Tenant Auth & 60-Second Onboarding: Dual DB user sync \(portal_users + tc_users\)) Tj -45 -450 Td
+/F1 10 Tf 45 433 Td (   with isolated MANAGER workspaces and guided IMEI + Tracker Port + SMS setup card.) Tj -45 -433 Td
+/F1 10 Tf 45 416 Td (2\) Workshop & Regional Compliance: Preventive maintenance planner, parts inventory,) Tj -45 -416 Td
+/F1 10 Tf 45 399 Td (   M-Tag toll reconciliation, E-Challans, and RTA permit expiry alerts.) Tj -45 -399 Td
+/F1 10 Tf 45 382 Td (3\) SaaS Billing & Plan Enforcement: Tier limits \(plan_guard.py, module_guard.py\),) Tj -45 -382 Td
+/F1 10 Tf 45 365 Td (   invoice tracking \(subscription_invoices\), and PKR/USD upgrade workflows.) Tj -45 -365 Td
+/F1 10 Tf 45 348 Td (4\) AWS Production & Analytics: 24/7 Ubuntu EC2 deployment under systemd, persistent) Tj -45 -348 Td
+/F1 10 Tf 45 331 Td (   Port 80 routing, and zero-overhead Cloudflare Web Analytics on / and /admin.) Tj -45 -331 Td
+ET
+endstream endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000003003 00000 n 
+0000003073 00000 n 
+trailer << /Size 7 /Root 1 0 R >>
+startxref
+3148
+%%EOF
